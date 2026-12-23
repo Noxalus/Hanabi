@@ -14,19 +14,15 @@ def orbit_y(a, r) = parent.y - r * cos(a)
 bullet Helper(angle, life) type: helper size: 1.4 speed: 0 armed: false {
   let reach = 0
   reach = 70 over 40 ease out
-  start {
-    loop every 1 {
-      angle += 2.2
-      x = orbit_x(angle, reach)
-      y = orbit_y(angle, reach)
-    }
+  start loop every 1 {
+    angle += 2.2
+    x = orbit_x(angle, reach)
+    y = orbit_y(angle, reach)
   }
   wait 40
-  start {
-    loop every 9 - 2 * difficulty {
-      fire dir: angle speed: 1.8 type: needle
-      fire dir: angle + 180 speed: 1.8 type: petal
-    }
+  start loop every 9 - 2 * difficulty {
+    fire dir: angle speed: 1.8 type: needle
+    fire dir: angle + 180 speed: 1.8 type: petal
   }
   wait life
   vanish

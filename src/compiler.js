@@ -123,6 +123,8 @@ export function compile(source) {
   return {
     patterns: patterns.map((p) => p.name),
     main: main.name,
+    // The patterns that can be played on their own, without arguments.
+    playable: patterns.filter((p) => p.params.every((q) => q.fallback)).map((p) => p.name),
     // Options: pattern, seed, difficulty, width, height, player, maxBullets, margin, hitRadius.
     start(options = {}) {
       const name = options.pattern ?? main.name;

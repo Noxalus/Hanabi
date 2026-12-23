@@ -42,7 +42,8 @@
     "def twice(v) = v * 2 def sum(n) = n <= 0 ? 0 : n + sum(n - 1) let k = twice(4) let all = [k, sum(9)] pattern main { x = twice(k) + twice(v: 1) + all[1] }",
     "let kunai = 7 let pair = [1, 2] pattern main { fire type: kunai if pair == pair and 1 != true { x = 1 } }",
     "shape ring(n) { place turn: n } pattern first { x = 1 } pattern main { fire ring(9) } pattern last { x = 2 }",
-    "pattern first { x = 1 } pattern last { x = 2 wait 1.5s x = width - height + difficulty }"
+    "pattern first { x = 1 } pattern last { x = 2 wait 1.5s x = width - height + difficulty }",
+    "start loop as n every 4 { fire ring(3) dir: n * 10 } start repeat 2 every 3 { y += 5 } start for i in 0..3 every 2 { x += i } start while y > 0 every 5 { y -= 1 } wait 6 x = 50"
   ],
   "fail": [
     "pattern main {\n  fire rong(5)\n}",
@@ -128,6 +129,16 @@
     "pattern p(n) { }",
     "",
     "bullet b { } pattern main { fire b() { } }",
-    "bullet b { } pattern main { run b() }"
+    "bullet b { } pattern main { run b() }",
+    "bullet Shell { } pattern main {\n  fire dir: up of Shell()\n}",
+    "bullet Shell(a) { } pattern main { fire ring(3) as i dir: up ~ 14, speed: 1.5s, // note\n of stack(2) of Shell(a: -i) }",
+    "pattern main { fire speed: 2 ring(5) }",
+    "pattern main { fire dir: up\n Other() } pattern Other { }",
+    "pattern main { fire ring(3) dir: up { speed = 1 } speed: 2, }",
+    "pattern main { fire { speed = 1 }\n speed: 2 }",
+    "pattern main { fire of ring(3) }",
+    "pattern main { start loop { x = 1 } }",
+    "pattern main { start fire }",
+    "pattern main { loop every 5 { start repeat 2 { break } break } start break }"
   ]
 }

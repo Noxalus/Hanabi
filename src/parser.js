@@ -170,7 +170,48 @@ export function parse(source, origin) {
   const label = () => (accept('as') ? name("a variable name after 'as'").value : null);
   const every = () => (accept('every') ? expr() : null);
 
+  // What tokens `from` to `to` look like in the source, on one line and without comments.
+  const written = (from, to) => tokens.slice(from, to).map((t, i, all) => {
+    const before = all[i - 1];
+    const apart = before && (t.line !== before.line || t.col !== before.col + before.raw.length);
+    return (apart ? ' ' : '') + t.raw;
+  }).join('');
+  const onSameLine = () => peek().line === tokens[pos - 1].line;
+
   // --- statements ---
+
+  function chain() {
+    const list = [];
+    do list.push({ ...invocation('a shape or bullet'), label: label() });
+    while (accept('of'));
+    return list;
+  }
+
+  function fire(loc) {
+    const start = pos;
+    const links = peek().type === 'name' && !is(':', 1) && !is('=', 1) && !/^[-+*/]=$/.test(peek(1).value) ? chain() : [];
+    const middle = pos;
+    const list = clauses();
+    if (list.length && (is('of') || (peek().type === 'name' && is('(', 1) && onSameLine()))) { // fire dir: up of Shell()
+      const wrong = peek();
+      const settings = written(middle, pos).replace(/,$/, '');
+      const before = links.length ? `${written(start, middle)} of ` : '';
+      accept('of');
+      const late = pos;
+      chain();
+      fail(`Shapes and bullets go before the settings: fire ${before}${written(late, pos)} ${settings}`, wrong);
+    }
+    if (!is('{')) return { kind: 'fire', chain: links, clauses: list, body: null, loc };
+    const end = pos;
+    const body = block('');
+    if (peek().type === 'name' && is(':', 1) && onSameLine()) { // fire ring(3) { ... } speed: 2
+      const wrong = peek();
+      const late = pos;
+      clauses();
+      fail(`The settings go before the block: ${written(start - 1, end)} ${written(late, pos).replace(/,$/, '')} { ... }`, wrong);
+    }
+    return { kind: 'fire', chain: links, clauses: list, body, loc };
+  }
 
   function statement() {
     const t = peek();
@@ -184,15 +225,8 @@ export function parse(source, origin) {
         expect('=', `after 'let ${n.value}'`);
         return { kind: 'let', name: n.value, value: expr(), loc: locOf(n) };
       }
-      case 'fire': {
-        const chain = [];
-        if (peek().type === 'name' && !is(':', 1) && !is('=', 1) && !/^[-+*/]=$/.test(peek(1).value)) {
-          do chain.push({ ...invocation('a shape or bullet'), label: label() });
-          while (accept('of'));
-        }
-        const list = clauses();
-        return { kind: 'fire', chain, clauses: list, body: is('{') ? block('') : null, loc };
-      }
+      case 'fire':
+        return fire(loc);
       case 'place':
         return { kind: 'place', clauses: clauses(), loc };
       case 'wait':
@@ -228,6 +262,7 @@ export function parse(source, origin) {
         return { kind: 'run', call: invocation('a pattern'), loc };
       case 'start':
         if (is('{')) return { kind: 'start', body: block(''), loc };
+        if (['loop', 'repeat', 'while', 'for'].some((k) => is(k))) return { kind: 'start', body: { body: [statement()], loc }, loc };
         return { kind: 'start', body: { body: [{ kind: 'run', call: invocation('a pattern'), loc }], loc }, loc };
       case 'together':
         return { kind: 'together', body: block("after 'together'"), loc };

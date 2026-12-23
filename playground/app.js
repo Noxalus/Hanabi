@@ -30,8 +30,8 @@ const files = [...EXAMPLES, BLANK];
 
 // --- what the page remembers ---
 
-const state = { file: '06-crossing-petals', drafts: {}, difficulty: '1', seed: '1', rate: '1', hitboxes: false };
-const keepable = ['file', 'drafts', 'difficulty', 'seed', 'rate', 'hitboxes'];
+const state = { file: '06-crossing-petals', drafts: {}, pattern: '', difficulty: '1', seed: '1', rate: '1', hitboxes: false };
+const keepable = ['file', 'drafts', 'pattern', 'difficulty', 'seed', 'rate', 'hitboxes'];
 const restore = (saved) => {
   for (const key of keepable) if (saved && typeof saved[key] === typeof state[key]) state[key] = saved[key];
   if (!files.some((f) => f.id === state.file)) state.file = files[0].id;
@@ -84,12 +84,13 @@ function build() {
     showProblem(e);
     return;
   }
-  const names = program.patterns;
-  const current = $('pattern').dataset.file === state.file && names.includes($('pattern').value) ? $('pattern').value : program.main;
-  $('pattern').replaceChildren(...names.map((n) => new Option(n, n)));
-  $('pattern').value = current;
-  $('pattern').dataset.file = state.file;
-  $('which').hidden = names.length < 2;
+  const { patterns, playable, main } = program;
+  $('pattern').replaceChildren(...patterns.map((n) => {
+    const option = new Option(playable.includes(n) ? n : `${n} (needs arguments)`, n);
+    option.disabled = !playable.includes(n);
+    return option;
+  }));
+  $('pattern').value = playable.includes(state.pattern) ? state.pattern : main;
   restart();
 }
 
@@ -324,6 +325,7 @@ function edited() {
 }
 
 function open(id) {
+  if (id !== state.file) state.pattern = '';
   state.file = id;
   $('example').value = id;
   editor.value = state.drafts[id] ?? files.find((f) => f.id === id).code;
@@ -377,7 +379,11 @@ $('step').addEventListener('click', () => {
   advance();
 });
 $('example').addEventListener('change', (e) => open(e.target.value));
-$('pattern').addEventListener('change', restart);
+$('pattern').addEventListener('change', (e) => {
+  state.pattern = e.target.value;
+  save();
+  restart();
+});
 for (const id of ['difficulty', 'seed']) {
   $(id).addEventListener('change', (e) => {
     state[id] = e.target.value;

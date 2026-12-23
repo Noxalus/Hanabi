@@ -28,7 +28,7 @@
     <div class="row">
       <label>Difficulty <input id="difficulty" type="number" min="0" max="3" step="0.5" value="1"></label>
       <label>Seed <input id="seed" type="number" min="0" step="1" value="1"></label>
-      <label id="which">Play <select id="pattern"></select></label>
+      <label>Pattern <select id="pattern" title="Play one pattern of the file on its own"></select></label>
       <label class="check"><input id="hitboxes" type="checkbox"> Hitboxes</label>
     </div>
     <p id="stats"></p>
@@ -80,7 +80,7 @@ dir += 360 over 60</pre>
   run Move()
   run Shoot()
 }</pre>
-      <p><code>together</code> waits until every part is done. <code>start</code> doesn't wait.</p>
+      <p><code>together</code> waits until every part is done. <code>start</code> doesn't wait: <code>start loop every 100 { … }</code> keeps going next to the lines after it. The <b>Pattern</b> menu under the field plays one pattern of the file on its own.</p>
       <h2>Difficulty and chance</h2>
       <pre>fire ring(8 + 4 * difficulty) dir: aim ~ 10</pre>
       <p><code>difficulty</code> is a number that comes from the game. Here it goes from 0 to 3. <code>a ~ b</code> is a random value within b of a. There are also <code>rand(a, b)</code>, <code>randint(a, b)</code>, <code>chance(p)</code> and <code>pick([a, b])</code>. The same seed always gives the same pattern.</p>

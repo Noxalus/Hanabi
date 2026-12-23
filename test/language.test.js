@@ -125,6 +125,22 @@ test("'start' runs next to the rest, 'together' waits for all its parts", () => 
   assert.equal(main('together { together { wait 2 wait 4 } wait 1 } x = 9', 5).boss.x, 9);
 });
 
+test("'start' can be followed by a loop", () => {
+  const world = main('start loop every 10 { fire speed: 0 } start repeat 2 as i every 5 { y = i } x = 3', 25);
+  assert.equal(world.bullets.length, 3);
+  assert.deepEqual([world.boss.x, world.boss.y], [3, 1]);
+  assert.equal(main('start for i in [4, 7] every 3 { x = i } wait 1 y = 2', 4).boss.x, 7);
+  assert.equal(main('loop every 100 { start loop every 2 { x += 1 break } x = 0 }', 9).boss.x, 1);
+});
+
+test('a fire in the wrong order shows the right one', () => {
+  failsWith('bullet Shell { } pattern main { fire dir: up of Shell() }', /: fire Shell\(\) dir: up$/);
+  failsWith('pattern main { fire ring(3) as i dir: up ~ 14, of stack(i) }', /: fire ring\(3\) as i of stack\(i\) dir: up ~ 14$/);
+  failsWith('pattern main { fire speed: 2 ring(5) }', /: fire ring\(5\) speed: 2$/);
+  failsWith('pattern main { fire ring(3) dir: up { x = 1 } speed: 2 }', /: fire ring\(3\) dir: up speed: 2 \{ \.\.\. \}$/);
+  failsWith('pattern main { fire dir: up\n Other() } pattern Other { }', /put 'run'/, 2); // not part of the fire
+});
+
 test("each round of a loop has its own label, even inside 'start'", () => {
   const { bullets } = main('repeat 3 as i { start { wait 2 fire speed: i } }', 3);
   assert.deepEqual(bullets.map((b) => b.speed), [0, 1, 2]);

@@ -10,13 +10,15 @@ namespace Hanabi
     {
         public readonly TokenType Type;
         public readonly string Text;
+        public readonly string Raw; // as written in the source
         public readonly double Number;
         public readonly Loc Loc;
 
-        public Token(TokenType type, string text, double number, Loc loc)
+        public Token(TokenType type, string text, double number, Loc loc, string raw = null)
         {
             Type = type;
             Text = text;
+            Raw = raw ?? text;
             Number = number;
             Loc = loc;
         }
@@ -90,7 +92,7 @@ namespace Hanabi
                         while (IsWordPart(At(source, i))) i++;
                         throw new HanabiException($"'{source.Substring(start, i - start)}' is not a number. The only unit is 's' for seconds, as in 1.5s.", loc);
                     }
-                    tokens.Add(new Token(TokenType.Number, number.ToString("R", CultureInfo.InvariantCulture), number, loc));
+                    tokens.Add(new Token(TokenType.Number, number.ToString("R", CultureInfo.InvariantCulture), number, loc, source.Substring(start, i - start)));
                 }
                 else if (IsWordPart(ch))
                 {

@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Runtime.CompilerServices;
+using System.Text;
 
 namespace Hanabi
 {
@@ -249,7 +250,60 @@ namespace Hanabi
         private string Label() => Accept("as") ? Name("a variable name after 'as'").Text : null;
         private Node Every() => Accept("every") ? Expression() : null;
 
+        // What tokens `from` to `to` look like in the source, on one line and without comments.
+        private string Written(int from, int to)
+        {
+            var text = new StringBuilder();
+            for (var i = from; i < to; i++)
+            {
+                var t = tokens[i];
+                if (i > from && (t.Loc.Line != tokens[i - 1].Loc.Line || t.Loc.Column != tokens[i - 1].Loc.Column + tokens[i - 1].Raw.Length)) text.Append(' ');
+                text.Append(t.Raw);
+            }
+            return text.ToString();
+        }
+
+        private static string WithoutComma(string text) => text.EndsWith(",", StringComparison.Ordinal) ? text.Substring(0, text.Length - 1) : text;
+        private bool OnSameLine() => Peek().Loc.Line == tokens[pos - 1].Loc.Line;
+
         // --- statements ---
+
+        private List<ChainLink> Chain()
+        {
+            var list = new List<ChainLink>();
+            do list.Add(new ChainLink { Call = Invocation("a shape or bullet"), Label = Label() });
+            while (Accept("of"));
+            return list;
+        }
+
+        private FireNode Fire()
+        {
+            var start = pos;
+            var links = Peek().Type == TokenType.Name && !Is(":", 1) && !IsAssignment(Peek(1)) ? Chain() : new List<ChainLink>();
+            var middle = pos;
+            var list = Settings();
+            if (list.Count > 0 && (Is("of") || (Peek().Type == TokenType.Name && Is("(", 1) && OnSameLine()))) // fire dir: up of Shell()
+            {
+                var wrong = Peek();
+                var settings = WithoutComma(Written(middle, pos));
+                var before = links.Count > 0 ? $"{Written(start, middle)} of " : "";
+                Accept("of");
+                var late = pos;
+                Chain();
+                throw Error($"Shapes and bullets go before the settings: fire {before}{Written(late, pos)} {settings}", wrong);
+            }
+            if (!Is("{")) return new FireNode { Chain = links, Settings = list };
+            var end = pos;
+            var body = Block("");
+            if (Peek().Type == TokenType.Name && Is(":", 1) && OnSameLine()) // fire ring(3) { ... } speed: 2
+            {
+                var wrong = Peek();
+                var late = pos;
+                Settings();
+                throw Error($"The settings go before the block: {Written(start - 1, end)} {WithoutComma(Written(late, pos))} {{ ... }}", wrong);
+            }
+            return new FireNode { Chain = links, Settings = list, Body = body };
+        }
 
         private Node Statement()
         {
@@ -275,16 +329,7 @@ namespace Hanabi
                     return new LetNode { Name = n.Text, Value = Expression(), Loc = n.Loc };
                 }
                 case "fire":
-                {
-                    var chain = new List<ChainLink>();
-                    if (Peek().Type == TokenType.Name && !Is(":", 1) && !IsAssignment(Peek(1)))
-                    {
-                        do chain.Add(new ChainLink { Call = Invocation("a shape or bullet"), Label = Label() });
-                        while (Accept("of"));
-                    }
-                    var settings = Settings();
-                    return new FireNode { Chain = chain, Settings = settings, Body = Is("{") ? Block("") : null };
-                }
+                    return Fire();
                 case "place":
                     return new PlaceNode { Settings = Settings() };
                 case "wait":
@@ -329,6 +374,7 @@ namespace Hanabi
                     return new RunNode { Call = Invocation("a pattern") };
                 case "start":
                     if (Is("{")) return new StartNode { Body = Block("") };
+                    if (Is("loop") || Is("repeat") || Is("while") || Is("for")) return new StartNode { Body = new BlockNode { Body = new List<Node> { Statement() }, Loc = t.Loc } };
                     return new StartNode { Body = new BlockNode { Body = new List<Node> { new RunNode { Call = Invocation("a pattern"), Loc = t.Loc } }, Loc = t.Loc } };
                 case "together":
                     return new TogetherNode { Body = Block("after 'together'") };

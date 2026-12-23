@@ -224,10 +224,19 @@ repeat 5 as i every 10 {
 | Statement | Meaning |
 | --- | --- |
 | `run Name(args)` | Perform a pattern, and carry on when it is done |
-| `start Name(args)` or `start { }` | Begin it, and carry on immediately |
+| `start Name(args)`, `start { }` or `start` and a loop | Begin it, and carry on immediately |
 | `together { }` | Begin every statement inside at once, and carry on when all are done |
 
-They run on the same boss or bullet, and stop when it is gone.
+They run on the same boss or bullet, and stop when it is gone. For example, a boss that moves while it fires:
+
+```hanabi
+start loop every 100 {
+  x = width / 2 ~ 120 over 90 ease inout
+}
+loop every 20 {
+  fire ring(12)
+}
+```
 
 ### The rest
 

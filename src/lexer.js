@@ -15,7 +15,7 @@ const OPERATORS = [
 // Frames per second. "1.5s" in source is this many frames times 1.5.
 export const FPS = 60;
 
-// Tokens: { type: 'num' | 'name' | 'kw' | 'op' | 'eof', value, line, col }.
+// Tokens: { type: 'num' | 'name' | 'kw' | 'op' | 'eof', value, raw, line, col }. `raw` is the text as written.
 // `origin` tags tokens that come from the built-in prelude.
 export function tokenize(source, origin) {
   const tokens = [];
@@ -44,7 +44,7 @@ export function tokenize(source, origin) {
     }
     const loc = { line, col: i - lineStart + 1, origin };
     const push = (type, value, length) => {
-      tokens.push({ type, value, ...loc });
+      tokens.push({ type, value, raw: source.slice(i, i + length), ...loc });
       i += length;
     };
     let text;
