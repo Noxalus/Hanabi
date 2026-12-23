@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://5toa5jb02aiu"
+path="res://.godot/imported/08-laser-web.hanabi-e5094ea5d6acf5216e24f2801d8eea14.res"
+
+[deps]
+
+source_file="res://demo/examples/08-laser-web.hanabi"
+dest_files=["res://.godot/imported/08-laser-web.hanabi-e5094ea5d6acf5216e24f2801d8eea14.res"]
+
+[params]
+

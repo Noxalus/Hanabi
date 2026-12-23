@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://df6iubn2uedd8"
+path="res://.godot/imported/10-bouncing-rain.hanabi-e215a0d09abd792d9d6d30f95f1a2a8e.res"
+
+[deps]
+
+source_file="res://demo/examples/10-bouncing-rain.hanabi"
+dest_files=["res://.godot/imported/10-bouncing-rain.hanabi-e215a0d09abd792d9d6d30f95f1a2a8e.res"]
+
+[params]
+

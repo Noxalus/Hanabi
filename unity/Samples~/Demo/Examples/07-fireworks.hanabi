@@ -1,0 +1,27 @@
+// Hanabi means fireworks. Shells fly up, burst, and gravity pulls the sparks down.
+// A bullet can fire more bullets, exactly like the boss does.
+
+bullet Spark(kind) type: kind {
+  loop every 1 {
+    vy += 0.022
+  }
+}
+
+bullet Shell(kind) type: 1 size: 0.8 {
+  dir = up ~ 14
+  speed = 6 ~ 0.8
+  accel = -0.09
+  wait until speed < 0.4
+  let burst = randint(0, 2)
+  if burst == 0      { fire ring(24 + 10 * difficulty) of Spark(kind) speed: 1.9 }
+  else if burst == 1 { fire polygon(5, per: 6 + difficulty) of Spark(kind) speed: 1.7 }
+  else               { fire ring(12 + 4 * difficulty) of stack(3, step: 0.5) of Spark(kind) speed: 0.9 }
+  vanish
+}
+
+pattern main {
+  y = -40
+  loop every 38 {
+    fire Shell(pick([3, 4, 6, 9])) x: rand(50, width - 50) y: height + 10
+  }
+}

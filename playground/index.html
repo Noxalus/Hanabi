@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hanabi playground</title>
+<meta name="claude:search" content="A live editor for Hanabi, a small language that describes bullet hell (danmaku) patterns. Type code on one side and watch the bullets on a dark arcade field on the other, dodge with the mouse, switch difficulty, pause, step and slow down. Comes with example patterns and a short language guide. Similar to a shader playground.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1+Code:wght@400;600&family=M+PLUS+1p:wght@400;700&display=swap">
+<style>
+/*STYLE*/
+</style>
+</head>
+<body>
+<header>
+  <h1>Hanabi</h1>
+  <p>A language for bullet patterns</p>
+  <label>Pattern file <select id="example"></select></label>
+</header>
+<main>
+  <section id="stage" aria-label="Playfield">
+    <div id="frame"><canvas id="field" tabindex="0" aria-label="Bullet field. Move the player with the mouse or the arrow keys."></canvas></div>
+    <div class="row">
+      <button id="play" class="main">Pause</button>
+      <button id="restart">Restart</button>
+      <button id="step">Step</button>
+      <label>Speed <select id="rate"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    </div>
+    <div class="row">
+      <label>Difficulty <input id="difficulty" type="number" min="0" max="3" step="0.5" value="1"></label>
+      <label>Seed <input id="seed" type="number" min="0" step="1" value="1"></label>
+      <label id="which">Play <select id="pattern"></select></label>
+      <label class="check"><input id="hitboxes" type="checkbox"> Hitboxes</label>
+    </div>
+    <p id="stats"></p>
+  </section>
+  <section id="work">
+    <div class="row tabs" role="tablist">
+      <button id="tab-code" role="tab" aria-controls="code-panel" aria-selected="true">Code</button>
+      <button id="tab-guide" role="tab" aria-controls="guide" aria-selected="false">Guide</button>
+      <span></span>
+      <button id="reset" title="Go back to the original version of this file" hidden>Reset</button>
+      <button id="copy">Copy</button>
+    </div>
+    <div id="code-panel" role="tabpanel" aria-labelledby="tab-code">
+      <div id="editor">
+        <pre id="lines" aria-hidden="true"></pre>
+        <div id="layers"><pre id="paint" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Pattern code"></textarea></div>
+      </div>
+      <button id="problem" aria-live="polite" hidden></button>
+    </div>
+    <div id="guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+      <h2>Fire, wait, repeat</h2>
+      <pre>pattern main {
+  let spin = 0
+  loop every 10 {
+    fire ring(12) dir: spin speed: 2
+    spin += 5
+  }
+}</pre>
+      <p>Times are in frames, 60 per second. Write <code>1.5s</code> for seconds. Angles are in degrees: 0 is up, 90 is right, and <code>aim</code> points at the player. The field is 384 by 448, with 0, 0 at the top left.</p>
+      <h2>Shapes nest with <code>of</code></h2>
+      <pre>fire ring(6) of fan(3, across: 20) of stack(4)</pre>
+      <p>That is a ring of fans of stacks: 6 × 3 × 4 bullets. Built in: <code>ring(n, out)</code>, <code>fan(n, across, out)</code>, <code>stack(n, step)</code>, <code>line(n, gap)</code>, <code>polygon(sides, per, out)</code> and <code>spray(n, across, vary)</code>.</p>
+      <h2>Bullets have their own script</h2>
+      <pre>fire ring(20) speed: 4 {
+  speed = 0 over 40 ease out
+  wait 60
+  dir = aim
+  speed = 5
+}</pre>
+      <p>Settings with <code>:</code> are shared by the whole volley. The block runs once for each bullet, where <code>index</code> and <code>count</code> tell them apart. A bullet can also <code>fire</code>, <code>run</code> a pattern, or <code>vanish</code>.</p>
+      <h2>What you can change</h2>
+      <p><code>x y dir speed vx vy</code> move it. <code>turn</code> and <code>accel</code> are added to its direction and speed every frame. <code>type</code> is the kind of bullet, and <code>size</code> scales it. <code>length</code> makes it a laser, <code>armed</code> decides if it hurts, and <code>bounce</code> is how many walls it reflects off. On the boss, <code>x</code> and <code>y</code> move the boss.</p>
+      <h2>Change over time</h2>
+      <pre>x = 300 over 1s ease inout
+dir += 360 over 60</pre>
+      <p>The code carries on while the change happens, so add a <code>wait</code> to let it finish.</p>
+      <h2>Do several things at once</h2>
+      <pre>together {
+  run Move()
+  run Shoot()
+}</pre>
+      <p><code>together</code> waits until every part is done. <code>start</code> doesn't wait.</p>
+      <h2>Difficulty and chance</h2>
+      <pre>fire ring(8 + 4 * difficulty) dir: aim ~ 10</pre>
+      <p><code>difficulty</code> is a number that comes from the game. Here it goes from 0 to 3. <code>a ~ b</code> is a random value within b of a. There are also <code>rand(a, b)</code>, <code>randint(a, b)</code>, <code>chance(p)</code> and <code>pick([a, b])</code>. The same seed always gives the same pattern.</p>
+      <h2>Bullet types</h2>
+      <pre>fire ring(12) type: 5</pre>
+      <p>A type is only a number. The language doesn't know what it looks like, and each game draws it in its own way. This page draws them like this, and makes bullets that can't hurt faint:</p>
+      <p id="types"></p>
+      <p>Lists wrap around, so <code>type = [3, 4][index]</code> alternates.</p>
+    </div>
+  </section>
+</main>
+<script>
+'use strict';
+/*LANGUAGE*/
+/*EXAMPLES*/
+{
+/*APP*/
+}
+</script>
+</body>
+</html>

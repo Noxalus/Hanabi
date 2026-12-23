@@ -1,0 +1,66 @@
+// The boss of the example game. The game plays one pattern after another, and changes when the boss has lost
+// enough health, so these patterns never end by themselves.
+
+let petal = 1
+let needle = 2
+let orb = 3
+let shell = 4
+
+// Every phase starts here, wherever the last one ended.
+pattern Enter {
+  x = width / 2 over 1s ease inout
+  y = 100 over 1s ease inout
+  wait 1.2s
+}
+
+pattern Sparks {
+  run Enter()
+  loop {
+    repeat 3 every 24 {
+      fire fan(1 + 2 * difficulty, across: 20 + 10 * difficulty) of stack(3) dir: aim speed: 2.2 type: needle
+    }
+    x = width / 2 ~ 110 over 50 ease inout
+    y = 100 ~ 25 over 50 ease inout
+    repeat 2 every 30 {
+      fire ring(14 + 5 * difficulty) dir: rand(360) speed: 1.5 type: petal
+    }
+  }
+}
+
+pattern Pinwheel {
+  run Enter()
+  start {
+    loop every 2.5s {
+      fire fan(difficulty, across: 40) dir: aim speed: 1.3 type: orb
+    }
+  }
+  loop as n every 9 {
+    fire ring(2 + difficulty) dir: n * 13 speed: 1.8 type: petal
+    fire ring(2 + difficulty) dir: n * -9 speed: 1.8 type: needle
+  }
+}
+
+// Rises, slows down and bursts.
+bullet Shell(kind) type: shell {
+  speed = 0 over 50 ease out
+  wait 55
+  fire ring(10 + 4 * difficulty) as i of stack(2, step: 0.5) dir: rand(360) speed: 1.2 type: kind
+  vanish
+}
+
+pattern Fireworks {
+  run Enter()
+  start {
+    loop every 100 {
+      x = width / 2 ~ 120 over 90 ease inout
+    }
+  }
+  loop as n {
+    repeat 3 every 14 {
+      fire Shell([petal, needle][n]) dir: up ~ 75 speed: 4 ~ 1.5
+    }
+    wait 40
+    fire fan(3, across: 30) dir: aim speed: 2.4 type: orb size: 0.7
+    wait 50
+  }
+}

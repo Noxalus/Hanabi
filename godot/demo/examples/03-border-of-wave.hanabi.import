@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://df0va3kfck8fe"
+path="res://.godot/imported/03-border-of-wave.hanabi-a89e4a31576ed5372f40d17daec063c5.res"
+
+[deps]
+
+source_file="res://demo/examples/03-border-of-wave.hanabi"
+dest_files=["res://.godot/imported/03-border-of-wave.hanabi-a89e4a31576ed5372f40d17daec063c5.res"]
+
+[params]
+

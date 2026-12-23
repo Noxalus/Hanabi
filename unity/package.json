@@ -1,0 +1,21 @@
+{
+  "name": "com.noxalus.hanabi",
+  "displayName": "Hanabi",
+  "version": "0.1.0",
+  "unity": "6000.0",
+  "description": "Bullet hell patterns, written in a small language of their own.",
+  "license": "MIT",
+  "author": { "name": "Noxalus" },
+  "samples": [
+    {
+      "displayName": "Demo",
+      "description": "A boss that plays every example, and a player to dodge with.",
+      "path": "Samples~/Demo"
+    },
+    {
+      "displayName": "Boss Fight",
+      "description": "A small game to start from: a player who moves, shoots and gets hit, and a boss with three phases.",
+      "path": "Samples~/BossFight"
+    }
+  ]
+}

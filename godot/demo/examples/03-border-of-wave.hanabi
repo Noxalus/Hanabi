@@ -1,0 +1,11 @@
+// The angle's own speed keeps growing, so simple arms fold into moving waves.
+
+pattern main {
+  let angle = 0
+  let push = 0
+  loop every 2 {
+    fire ring(3 + difficulty, out: 12) dir: angle speed: 3.4 type: 5
+    push += 0.23
+    angle += push
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "Hanabi.Unity",
+  "rootNamespace": "Hanabi.Unity",
+  "references": ["Hanabi"],
+  "autoReferenced": true
+}

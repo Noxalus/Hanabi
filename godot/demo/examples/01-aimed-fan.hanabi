@@ -1,0 +1,11 @@
+// Three waves of aimed fans, then a breather.
+// 'difficulty' is a number that the game gives to the script.
+
+pattern main {
+  loop {
+    repeat 3 every 12 {
+      fire fan(5 + 2 * difficulty, across: 70) dir: aim speed: 3 type: 7
+    }
+    wait 0.8s
+  }
+}

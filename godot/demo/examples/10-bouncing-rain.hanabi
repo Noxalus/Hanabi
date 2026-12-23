@@ -1,0 +1,12 @@
+// Bullets with 'bounce' reflect off the left, right and top edges.
+// Each bullet changes type as it uses up its bounces.
+
+pattern main {
+  let sway = 0
+  loop every 6 - difficulty {
+    fire line(3, gap: 14) dir: 180 + 70 * sin(sway) speed: 2.6 bounce: 2 size: 0.8 {
+      loop every 1 { type = [8, 5, 1][bounce] }
+    }
+    sway += 9
+  }
+}

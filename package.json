@@ -1,0 +1,15 @@
+{
+  "name": "hanabi-lang",
+  "version": "0.1.0",
+  "description": "Hanabi: a small language for bullet hell (danmaku) patterns",
+  "license": "MIT",
+  "type": "module",
+  "main": "src/index.js",
+  "bin": { "hanabi": "bin/hanabi.js" },
+  "scripts": {
+    "test": "node --test",
+    "build": "node tools/build.js && node tools/engines.js",
+    "record": "node tools/record.js"
+  },
+  "engines": { "node": ">=20" }
+}

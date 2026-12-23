@@ -1,0 +1,28 @@
+// A laser is a bullet with a length. It is thin and harmless at first, as a warning.
+
+bullet Laser(hold) type: 12 length: 700 speed: 0 armed: false size: 0.25 {
+  wait 45
+  armed = true
+  size = 1.6 over 8 ease out
+  wait hold
+  armed = false
+  size = 0 over 10
+  wait 10
+  vanish
+}
+
+pattern Web {
+  loop as n {
+    fire ring(5 + 2 * difficulty) of Laser(hold: 40) dir: aim + 20
+    wait 110
+  }
+}
+
+pattern main {
+  together {
+    run Web()
+    loop every 24 - 4 * difficulty {
+      fire spray(5, across: 160, vary: 0.5) speed: 1.8 dir: down type: 3
+    }
+  }
+}

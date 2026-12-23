@@ -1,0 +1,12 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://boss_fight/Shot.cs" id="script"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/shot.png" id="picture"]
+
+[node name="Shot" type="Node2D"]
+script = ExtResource("script")
+
+[node name="Picture" type="Sprite2D" parent="."]
+modulate = Color(1, 1, 1, 0.7)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("picture")

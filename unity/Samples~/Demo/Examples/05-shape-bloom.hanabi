@@ -1,0 +1,14 @@
+// Shapes nest with 'of': here, a triangle of bullets on every corner of a ring.
+
+pattern main {
+  let turnBy = 0
+  loop every 40 {
+    fire polygon(5, per: 6 + 2 * difficulty) dir: turnBy speed: 1.6 type: 10
+    wait 20
+    fire ring(6 + 2 * difficulty, out: 20) as arm of polygon(3, per: 4, out: 14) dir: -turnBy speed: 1.2 {
+      type = [3, 4][arm]
+      turn = [0.35, -0.35][arm]
+    }
+    turnBy += 13
+  }
+}

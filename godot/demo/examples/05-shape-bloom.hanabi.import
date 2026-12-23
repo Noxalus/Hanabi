@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://cqynpit3a7ioh"
+path="res://.godot/imported/05-shape-bloom.hanabi-888fa8668d0056f139e73a26768e606f.res"
+
+[deps]
+
+source_file="res://demo/examples/05-shape-bloom.hanabi"
+dest_files=["res://.godot/imported/05-shape-bloom.hanabi-888fa8668d0056f139e73a26768e606f.res"]
+
+[params]
+

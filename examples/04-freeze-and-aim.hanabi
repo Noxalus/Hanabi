@@ -1,0 +1,19 @@
+// Rings slow down, freeze, change type, then all rush at the player.
+
+bullet Sleeper(kind) type: kind speed: 3.5 {
+  speed = 0 over 45 ease out
+  wait 70
+  type = 1
+  dir = aim
+  wait 15
+  type = kind
+  speed = 3.5 + 0.5 * difficulty over 40 ease in
+}
+
+pattern main {
+  let kinds = [5, 9, 8]
+  loop as n every 45 {
+    fire ring(16 + 6 * difficulty) of Sleeper(kinds[n]) dir: n * 5
+    x = width / 2 + 90 * sin(n * 70) over 40 ease inout
+  }
+}

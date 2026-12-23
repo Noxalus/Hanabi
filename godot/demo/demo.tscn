@@ -1,0 +1,47 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://demo/Demo.cs" id="demo"]
+[ext_resource type="Script" path="res://addons/hanabi/HanabiField.cs" id="field"]
+[ext_resource type="Script" path="res://addons/hanabi/HanabiEmitter.cs" id="emitter"]
+[ext_resource type="Resource" path="res://demo/examples/01-aimed-fan.hanabi" id="1"]
+[ext_resource type="Resource" path="res://demo/examples/02-spiral-flower.hanabi" id="2"]
+[ext_resource type="Resource" path="res://demo/examples/03-border-of-wave.hanabi" id="3"]
+[ext_resource type="Resource" path="res://demo/examples/04-freeze-and-aim.hanabi" id="4"]
+[ext_resource type="Resource" path="res://demo/examples/05-shape-bloom.hanabi" id="5"]
+[ext_resource type="Resource" path="res://demo/examples/06-crossing-petals.hanabi" id="6"]
+[ext_resource type="Resource" path="res://demo/examples/07-fireworks.hanabi" id="7"]
+[ext_resource type="Resource" path="res://demo/examples/08-laser-web.hanabi" id="8"]
+[ext_resource type="Resource" path="res://demo/examples/09-heart-shape.hanabi" id="9"]
+[ext_resource type="Resource" path="res://demo/examples/10-bouncing-rain.hanabi" id="10"]
+[ext_resource type="Resource" path="res://demo/examples/11-boss-fight.hanabi" id="11"]
+
+[node name="Demo" type="Node2D" node_paths=PackedStringArray("field", "boss", "player", "label")]
+script = ExtResource("demo")
+files = [ExtResource("1"), ExtResource("2"), ExtResource("3"), ExtResource("4"), ExtResource("5"), ExtResource("6"), ExtResource("7"), ExtResource("8"), ExtResource("9"), ExtResource("10"), ExtResource("11")]
+field = NodePath("Field")
+boss = NodePath("Boss")
+player = NodePath("Player")
+label = NodePath("Label")
+
+[node name="Field" type="Node2D" parent="." node_paths=PackedStringArray("Player")]
+script = ExtResource("field")
+Player = NodePath("../Player")
+
+[node name="Boss" type="Node2D" parent="."]
+position = Vector2(192, 98)
+script = ExtResource("emitter")
+
+[node name="Shape" type="Polygon2D" parent="Boss"]
+color = Color(1, 0.6, 0.2, 1)
+polygon = PackedVector2Array(0, -14, 14, 0, 0, 14, -14, 0)
+
+[node name="Player" type="Node2D" parent="."]
+position = Vector2(192, 380)
+
+[node name="Shape" type="Polygon2D" parent="Player"]
+polygon = PackedVector2Array(0, -4, 4, 0, 0, 4, -4, 0)
+
+[node name="Label" type="Label" parent="."]
+offset_left = 6.0
+offset_top = 4.0
+theme_override_font_sizes/font_size = 10

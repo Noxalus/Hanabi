@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://bf53w1flnu7mc"
+path="res://.godot/imported/06-crossing-petals.hanabi-16d1232464402280a86885479cbdec64.res"
+
+[deps]
+
+source_file="res://demo/examples/06-crossing-petals.hanabi"
+dest_files=["res://.godot/imported/06-crossing-petals.hanabi-16d1232464402280a86885479cbdec64.res"]
+
+[params]
+

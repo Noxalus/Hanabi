@@ -1,0 +1,2187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hanabi playground</title>
+<meta name="claude:search" content="A live editor for Hanabi, a small language that describes bullet hell (danmaku) patterns. Type code on one side and watch the bullets on a dark arcade field on the other, dodge with the mouse, switch difficulty, pause, step and slow down. Comes with example patterns and a short language guide. Similar to a shader playground.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=M+PLUS+1+Code:wght@400;600&family=M+PLUS+1p:wght@400;700&display=swap">
+<style>
+/* A festival night: warm ink, lantern red. One palette in both themes. */
+:root{color-scheme:dark;--bg:#1d1620;--deep:#120d15;--lift:#33283a;--ink:#f6eef3;--soft:#bcaeb9;--red:#ff5238;--red-ink:#1c0703}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "M PLUS 1p",system-ui,sans-serif;display:flex;flex-direction:column}
+[hidden]{display:none!important}
+header{background:var(--red);color:var(--red-ink);display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;padding:8px 20px}
+h1{font:400 32px/1.05 "Dela Gothic One",system-ui,sans-serif;margin:0}
+header p{margin:0;font-weight:700}
+header label{margin-left:auto;font-weight:700}
+header select{background:var(--red-ink);color:#fff}
+main{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,min(46vw,68vh));gap:20px;padding:16px 20px}
+#work{grid-column:1;grid-row:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+#stage{grid-column:2;grid-row:1;display:flex;flex-direction:column;gap:10px;min-height:0}
+#frame{flex:1;min-height:200px;display:flex;align-items:flex-start;justify-content:center}
+#field{display:block;background:var(--deep);cursor:none;touch-action:none;border-radius:4px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
+label{display:inline-flex;align-items:center;gap:8px;font-size:15px}
+button,select,input[type=number]{font:inherit;font-size:16px;color:var(--ink);background:var(--lift);border:0;border-radius:4px;min-height:44px;padding:6px 14px}
+select{padding-right:8px;max-width:100%}
+input[type=number]{width:92px}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--red)}
+.check{min-height:44px}
+button{cursor:pointer}
+button:hover{background:#443650}
+button.main{background:var(--red);color:var(--red-ink);font-weight:700;min-width:92px}
+:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.tabs span{flex:1}
+[role=tab]{background:none;color:var(--soft);border-radius:0;border-bottom:3px solid transparent}
+[role=tab][aria-selected=true]{color:var(--ink);border-color:var(--red);font-weight:700}
+#stats{margin:0;font-size:15px;color:var(--soft);font-variant-numeric:tabular-nums;min-height:1.55em}
+#code-panel{flex:1;min-height:0;display:flex;flex-direction:column}
+#editor{flex:1;min-height:0;overflow:auto;background:var(--deep);border-radius:4px;display:flex;align-items:stretch;font:16px/1.6 "M PLUS 1 Code",ui-monospace,Consolas,monospace}
+#editor pre,#code{margin:0;padding:14px 16px 40px;font:inherit;white-space:pre;tab-size:2}
+#lines{flex:none;position:sticky;left:0;z-index:1;background:var(--deep);color:#85768a;text-align:right;padding-inline:12px 4px!important;user-select:none}
+#lines b{color:var(--red)}
+#layers{flex:1 0 auto;display:grid}
+#paint,#code{grid-area:1/1}
+#paint{pointer-events:none}
+#code{border:0;background:none;color:transparent;caret-color:#fff;resize:none;overflow:hidden;outline:none;width:100%;height:100%}
+#code::selection{background:#6b4a66;color:transparent}
+#editor:focus-within{box-shadow:0 0 0 2px var(--lift)}
+#paint i{font-style:normal}
+.kw{color:#ff8a75}.num{color:#ffd76b}.note{color:#988a9d}.call{color:#8fdcff}.prop{color:#e9a6ff}
+.bad{background:#7a1f14;display:inline-block;min-width:1ch}
+#problem{margin-top:8px;text-align:left;background:#7a1f14;color:#fff;line-height:1.45;overflow-wrap:anywhere}
+#guide{flex:1;min-height:0;overflow:auto;padding-right:12px}
+#guide h2{font-size:19px;line-height:1.3;margin:22px 0 6px}
+#guide h2:first-child{margin-top:0}
+#guide p{margin:8px 0;max-width:66ch}
+#guide pre{overflow-x:auto;margin:8px 0;padding:12px 16px;background:var(--deep);border-radius:4px}
+code,#guide pre{font-family:"M PLUS 1 Code",ui-monospace,Consolas,monospace;font-size:15px}
+#guide :not(pre)>code{color:#ffd76b}
+#types canvas{vertical-align:middle;margin-right:4px}
+.sample{display:inline-flex;align-items:center;margin-right:14px;white-space:nowrap}
+@media(max-width:679px){
+  html,body{height:auto}
+  header{padding:8px 16px}header p{display:none}
+  main{display:flex;flex-direction:column;padding:12px 16px}
+  #frame{flex:none}
+  #guide,#editor{max-height:none}
+  #code-panel{min-height:300px}
+}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>Hanabi</h1>
+  <p>A language for bullet patterns</p>
+  <label>Pattern file <select id="example"></select></label>
+</header>
+<main>
+  <section id="stage" aria-label="Playfield">
+    <div id="frame"><canvas id="field" tabindex="0" aria-label="Bullet field. Move the player with the mouse or the arrow keys."></canvas></div>
+    <div class="row">
+      <button id="play" class="main">Pause</button>
+      <button id="restart">Restart</button>
+      <button id="step">Step</button>
+      <label>Speed <select id="rate"><option value="0.25">¼×</option><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select></label>
+    </div>
+    <div class="row">
+      <label>Difficulty <input id="difficulty" type="number" min="0" max="3" step="0.5" value="1"></label>
+      <label>Seed <input id="seed" type="number" min="0" step="1" value="1"></label>
+      <label id="which">Play <select id="pattern"></select></label>
+      <label class="check"><input id="hitboxes" type="checkbox"> Hitboxes</label>
+    </div>
+    <p id="stats"></p>
+  </section>
+  <section id="work">
+    <div class="row tabs" role="tablist">
+      <button id="tab-code" role="tab" aria-controls="code-panel" aria-selected="true">Code</button>
+      <button id="tab-guide" role="tab" aria-controls="guide" aria-selected="false">Guide</button>
+      <span></span>
+      <button id="reset" title="Go back to the original version of this file" hidden>Reset</button>
+      <button id="copy">Copy</button>
+    </div>
+    <div id="code-panel" role="tabpanel" aria-labelledby="tab-code">
+      <div id="editor">
+        <pre id="lines" aria-hidden="true"></pre>
+        <div id="layers"><pre id="paint" aria-hidden="true"></pre><textarea id="code" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off" wrap="off" aria-label="Pattern code"></textarea></div>
+      </div>
+      <button id="problem" aria-live="polite" hidden></button>
+    </div>
+    <div id="guide" role="tabpanel" aria-labelledby="tab-guide" hidden>
+      <h2>Fire, wait, repeat</h2>
+      <pre>pattern main {
+  let spin = 0
+  loop every 10 {
+    fire ring(12) dir: spin speed: 2
+    spin += 5
+  }
+}</pre>
+      <p>Times are in frames, 60 per second. Write <code>1.5s</code> for seconds. Angles are in degrees: 0 is up, 90 is right, and <code>aim</code> points at the player. The field is 384 by 448, with 0, 0 at the top left.</p>
+      <h2>Shapes nest with <code>of</code></h2>
+      <pre>fire ring(6) of fan(3, across: 20) of stack(4)</pre>
+      <p>That is a ring of fans of stacks: 6 × 3 × 4 bullets. Built in: <code>ring(n, out)</code>, <code>fan(n, across, out)</code>, <code>stack(n, step)</code>, <code>line(n, gap)</code>, <code>polygon(sides, per, out)</code> and <code>spray(n, across, vary)</code>.</p>
+      <h2>Bullets have their own script</h2>
+      <pre>fire ring(20) speed: 4 {
+  speed = 0 over 40 ease out
+  wait 60
+  dir = aim
+  speed = 5
+}</pre>
+      <p>Settings with <code>:</code> are shared by the whole volley. The block runs once for each bullet, where <code>index</code> and <code>count</code> tell them apart. A bullet can also <code>fire</code>, <code>run</code> a pattern, or <code>vanish</code>.</p>
+      <h2>What you can change</h2>
+      <p><code>x y dir speed vx vy</code> move it. <code>turn</code> and <code>accel</code> are added to its direction and speed every frame. <code>type</code> is the kind of bullet, and <code>size</code> scales it. <code>length</code> makes it a laser, <code>armed</code> decides if it hurts, and <code>bounce</code> is how many walls it reflects off. On the boss, <code>x</code> and <code>y</code> move the boss.</p>
+      <h2>Change over time</h2>
+      <pre>x = 300 over 1s ease inout
+dir += 360 over 60</pre>
+      <p>The code carries on while the change happens, so add a <code>wait</code> to let it finish.</p>
+      <h2>Do several things at once</h2>
+      <pre>together {
+  run Move()
+  run Shoot()
+}</pre>
+      <p><code>together</code> waits until every part is done. <code>start</code> doesn't wait.</p>
+      <h2>Difficulty and chance</h2>
+      <pre>fire ring(8 + 4 * difficulty) dir: aim ~ 10</pre>
+      <p><code>difficulty</code> is a number that comes from the game. Here it goes from 0 to 3. <code>a ~ b</code> is a random value within b of a. There are also <code>rand(a, b)</code>, <code>randint(a, b)</code>, <code>chance(p)</code> and <code>pick([a, b])</code>. The same seed always gives the same pattern.</p>
+      <h2>Bullet types</h2>
+      <pre>fire ring(12) type: 5</pre>
+      <p>A type is only a number. The language doesn't know what it looks like, and each game draws it in its own way. This page draws them like this, and makes bullets that can't hurt faint:</p>
+      <p id="types"></p>
+      <p>Lists wrap around, so <code>type = [3, 4][index]</code> alternates.</p>
+    </div>
+  </section>
+</main>
+<script>
+'use strict';
+const Hanabi = (() => {
+// --- src/errors.js ---
+// Every error the language reports, at compile time or while a pattern runs.
+class HanabiError extends Error {
+  constructor(message, loc) {
+    super(message);
+    this.name = 'HanabiError';
+    this.loc = loc ?? null;
+  }
+
+  // "3:7: message", followed by the source line and a caret.
+  format(source) {
+    if (!this.loc) return this.message;
+    const { line, col } = this.loc;
+    const text = source.split(/\r?\n/)[line - 1] ?? '';
+    const pad = text.slice(0, col - 1).replace(/[^\t]/g, ' ');
+    return `${line}:${col}: ${this.message}\n  ${text}\n  ${pad}^`;
+  }
+}
+
+// Number of typing slips between two words. Swapping two neighbouring letters counts as one.
+function editDistance(a, b) {
+  const d = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1);
+    }
+  }
+  return d[a.length][b.length];
+}
+
+// " Did you mean 'x'?" when a known name is close enough, otherwise "".
+function suggest(name, candidates) {
+  let best = null;
+  let bestDistance = Math.max(1, Math.floor(name.length / 3)) + 1;
+  for (const c of candidates) {
+    const d = editDistance(name.toLowerCase(), c.toLowerCase());
+    if (d < bestDistance) [best, bestDistance] = [c, d];
+  }
+  return best ? ` Did you mean '${best}'?` : '';
+}
+
+// --- src/lexer.js ---
+
+const KEYWORDS = new Set([
+  'pattern', 'bullet', 'shape', 'def', 'let',
+  'fire', 'of', 'as', 'place', 'wait', 'until', 'repeat', 'loop', 'every', 'while', 'for', 'in',
+  'if', 'else', 'run', 'start', 'together', 'vanish', 'break', 'over', 'ease',
+  'and', 'or', 'not', 'true', 'false',
+]);
+
+const OPERATORS = [
+  '..', '==', '!=', '<=', '>=', '+=', '-=', '*=', '/=',
+  '+', '-', '*', '/', '%', '~', '<', '>', '=', '?', ':', ',', ';', '.', '(', ')', '[', ']', '{', '}',
+];
+
+// Frames per second. "1.5s" in source is this many frames times 1.5.
+const FPS = 60;
+
+// Tokens: { type: 'num' | 'name' | 'kw' | 'op' | 'eof', value, line, col }.
+// `origin` tags tokens that come from the built-in prelude.
+function tokenize(source, origin) {
+  const tokens = [];
+  let i = 0;
+  let line = 1;
+  let lineStart = 0;
+  const match = (re) => {
+    re.lastIndex = i;
+    return re.exec(source)?.[0];
+  };
+  while (i < source.length) {
+    const ch = source[i];
+    if (ch === '\n') {
+      i++;
+      line++;
+      lineStart = i;
+      continue;
+    }
+    if (/\s/.test(ch) || ch === '\uFEFF') {
+      i++;
+      continue;
+    }
+    if (source.startsWith('//', i)) {
+      while (i < source.length && source[i] !== '\n') i++;
+      continue;
+    }
+    const loc = { line, col: i - lineStart + 1, origin };
+    const push = (type, value, length) => {
+      tokens.push({ type, value, ...loc });
+      i += length;
+    };
+    let text;
+    if ((text = match(/(\d+(\.\d+)?|\.\d+)/y))) {
+      const rest = source.slice(i + text.length);
+      if (/^s(?!\w)/.test(rest)) push('num', Number(text) * FPS, text.length + 1);
+      else if (/^[A-Za-z_]/.test(rest)) {
+        const word = text + /^\w+/.exec(rest)[0];
+        throw new HanabiError(`'${word}' is not a number. The only unit is 's' for seconds, as in 1.5s.`, loc);
+      } else push('num', Number(text), text.length);
+    } else if ((text = match(/[A-Za-z_]\w*/y))) {
+      push(KEYWORDS.has(text) ? 'kw' : 'name', text, text.length);
+    } else {
+      const op = OPERATORS.find((o) => source.startsWith(o, i));
+      if (!op) throw new HanabiError(`Unexpected character '${ch}'.`, loc);
+      push('op', op, op.length);
+    }
+  }
+  tokens.push({ type: 'eof', value: 'end of file', line, col: i - lineStart + 1, origin });
+  return tokens;
+}
+
+// --- src/values.js ---
+// Angle helpers shared by the compiler and the runtime.
+
+// Angles are in degrees: 0 points up and they grow clockwise.
+const RAD = Math.PI / 180;
+const sin = (deg) => Math.sin(deg * RAD);
+const cos = (deg) => Math.cos(deg * RAD);
+const angleOf = (dx, dy) => Math.atan2(dx, -dy) / RAD;
+const mod = (a, b) => a - b * Math.floor(a / b);
+// Signed difference between two angles, by the shortest way round.
+const shortestTurn = (from, to) => mod(to - from + 180, 360) - 180;
+
+// --- src/parser.js ---
+
+// Recursive descent parser. Line breaks carry no meaning: every statement starts
+// with a keyword or with `name =`, so statements never need a separator.
+function parse(source, origin) {
+  const tokens = tokenize(source, origin);
+  let pos = 0;
+
+  const peek = (n = 0) => tokens[Math.min(pos + n, tokens.length - 1)];
+  const next = () => tokens[pos < tokens.length - 1 ? pos++ : pos];
+  const locOf = (t) => ({ line: t.line, col: t.col, origin: t.origin });
+  const fail = (message, t = peek()) => {
+    throw new HanabiError(message, locOf(t));
+  };
+  const show = (t) => (t.type === 'eof' ? 'the end of the file' : `'${t.value}'`);
+  const is = (value, n = 0) => {
+    const t = peek(n);
+    return (t.type === 'op' || t.type === 'kw') && t.value === value;
+  };
+  const accept = (value) => (is(value) ? next() : null);
+  const expect = (value, where) => accept(value) ?? fail(`Expected '${value}' ${where}, found ${show(peek())}.`);
+  const name = (what) => {
+    const t = peek();
+    if (t.type === 'name') return next();
+    return fail(t.type === 'kw' ? `'${t.value}' is a keyword, so it can't be ${what}.` : `Expected ${what}, found ${show(t)}.`);
+  };
+
+  // --- expressions, loosest binding first ---
+
+  function expr() {
+    const cond = or();
+    const q = accept('?');
+    if (!q) return cond;
+    const then = expr();
+    expect(':', "between the two results of '?'");
+    return { kind: 'ternary', cond, then, other: expr(), loc: locOf(q) };
+  }
+
+  const binary = (operators, operand) => () => {
+    let left = operand();
+    while (operators.some((o) => is(o))) {
+      const t = next();
+      left = { kind: 'binary', op: t.value, left, right: operand(), loc: locOf(t) };
+    }
+    return left;
+  };
+
+  function not() {
+    const t = accept('not');
+    return t ? { kind: 'unary', op: 'not', value: not(), loc: locOf(t) } : comparison();
+  }
+  function unary() {
+    const t = accept('-');
+    return t ? { kind: 'unary', op: '-', value: unary(), loc: locOf(t) } : postfix();
+  }
+  const term = binary(['*', '/', '%'], unary);
+  const sum = binary(['+', '-', '~'], term);
+  const comparison = binary(['==', '!=', '<=', '>=', '<', '>'], sum);
+  const and = binary(['and'], not);
+  const or = binary(['or'], and);
+
+  function postfix() {
+    let value = primary();
+    while (is('[')) {
+      const t = next();
+      const index = expr();
+      expect(']', 'after the index');
+      value = { kind: 'index', list: value, index, loc: locOf(t) };
+    }
+    return value;
+  }
+
+  function primary() {
+    const t = peek();
+    const loc = locOf(t);
+    if (t.type === 'num') return next(), { kind: 'num', value: t.value, loc };
+    if (accept('true')) return { kind: 'bool', value: true, loc };
+    if (accept('false')) return { kind: 'bool', value: false, loc };
+    if (accept('(')) {
+      const inner = expr();
+      expect(')', "to close '('");
+      return inner;
+    }
+    if (accept('[')) {
+      const items = [];
+      while (!is(']')) {
+        items.push(expr());
+        if (!accept(',')) break;
+      }
+      expect(']', 'to close the list');
+      if (!items.length) fail('A list needs at least one item.', t);
+      return { kind: 'list', items, loc };
+    }
+    if (t.type === 'name') {
+      next();
+      if (is('(')) return { kind: 'call', name: t.value, args: args(), loc };
+      if (accept('.')) return { kind: 'member', object: t.value, name: name('a property name').value, loc };
+      return { kind: 'var', name: t.value, loc };
+    }
+    return fail(`Expected a value, found ${show(t)}.`);
+  }
+
+  // Positional arguments first, then `name: value` ones.
+  function args() {
+    expect('(', 'before the arguments');
+    const list = [];
+    while (!is(')')) {
+      const t = peek();
+      if (t.type === 'name' && is(':', 1)) {
+        next();
+        next();
+        list.push({ name: t.value, value: expr(), loc: locOf(t) });
+      } else {
+        if (list.some((a) => a.name)) fail('Unnamed arguments have to come before named ones.');
+        list.push({ name: null, value: expr(), loc: locOf(t) });
+      }
+      if (!accept(',')) break;
+    }
+    expect(')', 'to close the arguments');
+    return list;
+  }
+
+  // --- pieces shared by statements and declarations ---
+
+  function params() {
+    const list = [];
+    if (!accept('(')) return list;
+    while (!is(')')) {
+      const t = name('a parameter name');
+      if (list.some((p) => p.name === t.value)) fail(`Parameter '${t.value}' is listed twice.`, t);
+      list.push({ name: t.value, fallback: accept('=') ? expr() : null, loc: locOf(t) });
+      if (!accept(',')) break;
+    }
+    expect(')', 'to close the parameters');
+    return list;
+  }
+
+  // `dir: aim speed: 3, type: 2`. Commas are optional.
+  function clauses() {
+    const list = [];
+    while (peek().type === 'name' && is(':', 1)) {
+      const t = next();
+      next();
+      if (list.some((c) => c.name === t.value)) fail(`'${t.value}' is given twice.`, t);
+      list.push({ name: t.value, value: expr(), loc: locOf(t) });
+      accept(',');
+    }
+    return list;
+  }
+
+  function block(where) {
+    const open = expect('{', where);
+    const body = [];
+    while (!is('}')) {
+      if (peek().type === 'eof') fail("This '{' is never closed.", open);
+      if (accept(';')) continue;
+      body.push(statement());
+    }
+    next();
+    return { body, loc: locOf(open) };
+  }
+
+  const invocation = (what) => {
+    const t = name(what);
+    if (!is('(')) fail(`Expected '(' after '${t.value}'. ${what[0].toUpperCase()}${what.slice(1)} is always written with parentheses: ${t.value}().`);
+    return { name: t.value, args: args(), loc: locOf(t) };
+  };
+
+  const label = () => (accept('as') ? name("a variable name after 'as'").value : null);
+  const every = () => (accept('every') ? expr() : null);
+
+  // --- statements ---
+
+  function statement() {
+    const t = peek();
+    const loc = locOf(t);
+    if (t.type === 'name') return assignment();
+    if (t.type !== 'kw') fail(`Expected a statement, found ${show(t)}.`);
+    next();
+    switch (t.value) {
+      case 'let': {
+        const n = name('a variable name');
+        expect('=', `after 'let ${n.value}'`);
+        return { kind: 'let', name: n.value, value: expr(), loc: locOf(n) };
+      }
+      case 'fire': {
+        const chain = [];
+        if (peek().type === 'name' && !is(':', 1) && !is('=', 1) && !/^[-+*/]=$/.test(peek(1).value)) {
+          do chain.push({ ...invocation('a shape or bullet'), label: label() });
+          while (accept('of'));
+        }
+        const list = clauses();
+        return { kind: 'fire', chain, clauses: list, body: is('{') ? block('') : null, loc };
+      }
+      case 'place':
+        return { kind: 'place', clauses: clauses(), loc };
+      case 'wait':
+        if (accept('until')) return { kind: 'waitUntil', cond: expr(), loc };
+        return { kind: 'wait', time: expr(), loc };
+      case 'repeat': {
+        const count = expr();
+        return { kind: 'repeat', count, label: label(), every: every(), body: block("to start the 'repeat' block"), loc };
+      }
+      case 'loop':
+        return { kind: 'repeat', count: null, label: label(), every: every(), body: block("to start the 'loop' block"), loc };
+      case 'while': {
+        const cond = expr();
+        return { kind: 'while', cond, every: every(), body: block("to start the 'while' block"), loc };
+      }
+      case 'for': {
+        const n = name("a variable name after 'for'").value;
+        expect('in', `after 'for ${n}'`);
+        const from = expr();
+        const to = accept('..') ? expr() : null;
+        // 'step' is only special here, so shapes can have a parameter called step.
+        const step = to && peek().type === 'name' && peek().value === 'step' ? (next(), expr()) : null;
+        return { kind: 'for', name: n, from, to, step, every: every(), body: block("to start the 'for' block"), loc };
+      }
+      case 'if': {
+        const cond = expr();
+        const then = block("to start the 'if' block");
+        let other = null;
+        if (accept('else')) other = is('if') ? { body: [statement()], loc: locOf(peek()) } : block("after 'else'");
+        return { kind: 'if', cond, then, other, loc };
+      }
+      case 'run':
+        return { kind: 'run', call: invocation('a pattern'), loc };
+      case 'start':
+        if (is('{')) return { kind: 'start', body: block(''), loc };
+        return { kind: 'start', body: { body: [{ kind: 'run', call: invocation('a pattern'), loc }], loc }, loc };
+      case 'together':
+        return { kind: 'together', body: block("after 'together'"), loc };
+      case 'vanish':
+      case 'break':
+        return { kind: t.value, loc };
+      case 'pattern': case 'bullet': case 'shape': case 'def':
+        return fail(`'${t.value}' can only be declared at the top level. Is a '}' missing above?`, t);
+      default:
+        return fail(`A statement can't start with '${t.value}'.`, t);
+    }
+  }
+
+  function assignment() {
+    const t = next();
+    const op = peek();
+    if (op.type !== 'op' || !/^([-+*/]?)=$/.test(op.value)) {
+      if (is('(')) fail(`To use '${t.value}(...)', put 'run', 'start' or 'fire' in front of it.`, t);
+      if (is(':')) fail(`To change '${t.value}', write '${t.value} = ...'. The ':' form belongs to 'fire'.`, op);
+      fail(`Expected '=' after '${t.value}', found ${show(op)}.`);
+    }
+    next();
+    const value = expr();
+    let time = null;
+    let ease = null;
+    if (accept('over')) {
+      time = expr();
+      if (accept('ease')) ease = accept('in') ? 'in' : name('an easing name').value;
+      if (ease && !['in', 'out', 'inout', 'linear'].includes(ease)) {
+        fail(`Unknown easing '${ease}'. Use linear, in, out or inout.`, tokens[pos - 1]);
+      }
+    }
+    return { kind: 'assign', name: t.value, op: op.value === '=' ? null : op.value[0], value, time, ease, loc: locOf(t) };
+  }
+
+  // --- top level ---
+
+  const decls = [];
+  while (peek().type !== 'eof') {
+    if (accept(';')) continue;
+    const t = next();
+    if (t.type !== 'kw' || !['pattern', 'bullet', 'shape', 'def', 'let'].includes(t.value)) {
+      fail(`Expected 'pattern', 'bullet', 'shape', 'def' or 'let' at the top level, found ${show(t)}.`, t);
+    }
+    const n = name(`a name for this ${t.value}`);
+    const decl = { kind: t.value, name: n.value, loc: locOf(n), params: [] };
+    if (t.value === 'let') {
+      expect('=', `after 'let ${n.value}'`);
+      decl.value = expr();
+    } else {
+      decl.params = params();
+      if (t.value === 'def') {
+        expect('=', `before the body of '${n.value}'`);
+        decl.value = expr();
+      } else {
+        if (t.value === 'bullet') decl.clauses = clauses();
+        if (t.value === 'bullet' && !is('{')) decl.body = { body: [], loc: decl.loc };
+        else decl.body = block(`to start the body of '${n.value}'`);
+      }
+    }
+    decls.push(decl);
+  }
+  return decls;
+}
+
+// --- src/prelude.js ---
+// The built-in shapes, written in Hanabi itself.
+const PRELUDE = `
+// n bullets spread evenly over the full circle
+shape ring(n, out = 0) {
+  let total = floor(n)
+  repeat total as i { place turn: i * 360 / total, out: out }
+}
+
+// n bullets spread over an arc centred on dir
+shape fan(n, across = 60, out = 0) {
+  let total = floor(n)
+  repeat total as i { place turn: total > 1 ? (i / (total - 1) - 0.5) * across : 0, out: out }
+}
+
+// n bullets on the same path, each one faster than the previous
+shape stack(n, step = 0.4) {
+  repeat n as i { place boost: i * step }
+}
+
+// n parallel bullets, side by side
+shape line(n, gap = 16) {
+  let total = floor(n)
+  repeat total as i { place side: (i - (total - 1) / 2) * gap }
+}
+
+// an expanding polygon that keeps its straight sides
+shape polygon(sides, per = 8, out = 0) {
+  let corners = floor(sides)
+  let each = floor(per)
+  let half = 180 / corners
+  repeat corners as s {
+    repeat each as i {
+      let a = i / each * 2 * half - half
+      let reach = cos(half) / cos(a)
+      place turn: s * 2 * half + a, out: out * reach, scale: reach
+    }
+  }
+}
+
+// n bullets in random directions, with random speed differences
+shape spray(n, across = 360, vary = 0) {
+  repeat n { place turn: 0 ~ across / 2, boost: 0 ~ vary }
+}
+`;
+
+// --- src/runtime.js ---
+
+// What a statement tells the block around it.
+const BREAK = 1;
+const VANISH = 2;
+// Yielded by `together`; a number yielded instead is a wait, in frames.
+const JOIN = Symbol('join');
+
+const EASES = {
+  linear: (t) => t,
+  in: (t) => t * t,
+  out: (t) => t * (2 - t),
+  inout: (t) => t * t * (3 - 2 * t),
+};
+
+const number = (key) => ({ type: 'number', get: (s) => s[key], set: (s, v) => { s[key] = v; } });
+const setVelocity = (s, vx, vy) => {
+  s.speed = Math.hypot(vx, vy);
+  if (s.speed > 0) s.dir = angleOf(vx, vy);
+};
+
+// Everything a pattern can assign on `self`.
+const PROPS = {
+  x: number('x'),
+  y: number('y'),
+  dir: number('dir'),
+  speed: number('speed'),
+  turn: number('turn'),
+  accel: number('accel'),
+  size: number('size'),
+  length: number('length'),
+  bounce: number('bounce'),
+  vx: { type: 'number', get: (s) => s.speed * sin(s.dir), set: (s, v) => setVelocity(s, v, -s.speed * cos(s.dir)) },
+  vy: { type: 'number', get: (s) => -s.speed * cos(s.dir), set: (s, v) => setVelocity(s, s.speed * sin(s.dir), v) },
+  type: { ...number('type'), whole: true }, // means nothing here: the game decides what each type looks like
+  armed: { type: 'boolean', get: (s) => s.armed, set: (s, v) => { s.armed = v; } },
+};
+
+const typeOf = (v) => {
+  if (Array.isArray(v)) return 'list';
+  if (v === undefined) return 'nothing';
+  return typeof v;
+};
+
+function setProp(self, name, value, loc) {
+  const prop = PROPS[name];
+  if (typeOf(value) !== prop.type) {
+    throw new HanabiError(`'${name}' needs a ${prop.type}, but got a ${typeOf(value)}.`, loc);
+  }
+  if (prop.type === 'number' && !Number.isFinite(value)) {
+    throw new HanabiError(`'${name}' would become ${value}. Is something divided by zero?`, loc);
+  }
+  if (prop.whole && !Number.isInteger(value)) throw new HanabiError(`'${name}' needs a whole number, but got ${value}.`, loc);
+  prop.set(self, value);
+}
+
+// A bullet, or the emitter ("boss") that the main pattern runs on.
+class Entity {
+  constructor(world, parent) {
+    this.world = world;
+    this.parent = parent;
+    this.x = parent ? parent.x : world.width / 2;
+    this.y = parent ? parent.y : world.height * 0.22;
+    this.dir = parent ? parent.dir : 180;
+    this.speed = parent ? 2 : 0;
+    this.turn = 0;
+    this.accel = 0;
+    this.type = 1;
+    this.size = 1;
+    this.length = 0;
+    this.bounce = 0;
+    this.armed = true;
+    this.age = 0;
+    this.dead = false;
+    this.body = null; // { block, env }, run on the first frame
+    this.threads = null;
+    this.tweens = null;
+  }
+
+  // Runs a block next to whatever this entity is already doing.
+  startThread(block, env, parent = null) {
+    this.world.burn(block.loc);
+    const thread = { gen: block.gen(env, this), wake: this.world.now, parent, pending: 0, joinWake: 0, done: false };
+    (this.threads ??= []).push(thread);
+    return thread;
+  }
+
+  cancelTween(target, key) {
+    if (this.tweens) this.tweens = this.tweens.filter((t) => t.target !== target || t.key !== key);
+  }
+
+  // Changes a property (target = null) or a variable (target = its scope) over `time` frames.
+  addTween(target, key, from, to, time, ease, loc) {
+    this.cancelTween(target, key);
+    if (key === 'dir' && target === null && to.shortest) to = from + shortestTurn(from, to.value);
+    else to = to.value;
+    (this.tweens ??= []).push({ target, key, from, to, time, ease: EASES[ease], elapsed: 0, loc });
+  }
+}
+
+// One running simulation. Same program + seed + difficulty + player movement = same result.
+class World {
+  // `difficulty` is any number; the game picks the scale. `hitRadius` maps a bullet type to its radius at size 1.
+  constructor({ width = 384, height = 448, seed = 1, difficulty = 1, margin = 64, maxBullets = 10000, hitRadius = () => 4, player } = {}) {
+    if (!Number.isFinite(difficulty)) throw new HanabiError(`The difficulty has to be a number, but got ${difficulty}.`);
+    Object.assign(this, { width, height, difficulty, margin, maxBullets, hitRadius });
+    this.player = player ?? { x: width / 2, y: height * 0.85 };
+    this.state = seed >>> 0;
+    this.frame = 0;
+    this.now = 0; // like frame, but keeps the fraction of waits such as 2.5
+    this.thread = null;
+    this.bullets = [];
+    this.dropped = 0; // bullets refused because of maxBullets
+    this.fuel = FUEL;
+    this.globals = Object.create(null);
+    this.boss = new Entity(this, null);
+  }
+
+  // The main pattern is over and nothing is left on screen.
+  get finished() {
+    return this.frame > 0 && !this.boss.threads?.length && !this.bullets.length;
+  }
+
+  random() { // mulberry32
+    this.state = (this.state + 0x6d2b79f5) | 0;
+    let t = Math.imul(this.state ^ (this.state >>> 15), 1 | this.state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  }
+
+  // Counts work, so that a loop that never waits is an error and not a freeze.
+  burn(loc) {
+    if (--this.fuel < 0) {
+      throw new HanabiError('This does too much work in a single frame. Is a loop missing a wait?', loc);
+    }
+  }
+
+  spawn(parent, loc) {
+    this.burn(loc);
+    if (this.bullets.length >= this.maxBullets) {
+      this.dropped++;
+      return null;
+    }
+    const bullet = new Entity(this, parent);
+    this.bullets.push(bullet);
+    return bullet;
+  }
+
+  // Advances the simulation by one frame.
+  step() {
+    this.fuel = FUEL;
+    this.#tick(this.boss);
+    // Bullets fired during this loop are appended, and get their first tick right away.
+    for (let i = 0; i < this.bullets.length; i++) this.#tick(this.bullets[i]);
+    let kept = 0;
+    for (const b of this.bullets) if (!b.dead) this.bullets[kept++] = b;
+    this.bullets.length = kept;
+    this.frame++;
+  }
+
+  // The first armed bullet touching a circle, or null.
+  hitTest(px, py, radius = 0) {
+    for (const b of this.bullets) {
+      const hit = this.hitRadius(b.type) * b.size;
+      if (!b.armed || hit <= 0) continue;
+      let dx = px - b.x;
+      let dy = py - b.y;
+      if (b.length > 0) { // distance to the segment that starts at the bullet
+        const ux = sin(b.dir);
+        const uy = -cos(b.dir);
+        const along = Math.max(0, Math.min(b.length, dx * ux + dy * uy));
+        dx -= along * ux;
+        dy -= along * uy;
+      }
+      if (dx * dx + dy * dy < (hit + radius) ** 2) return b;
+    }
+    return null;
+  }
+
+  #tick(e) {
+    if (e.dead) return;
+    if (e.body) {
+      const { block, env } = e.body;
+      e.body = null;
+      this.now = this.frame;
+      if (!block.sync) e.startThread(block, env);
+      else if (block.run(env, e) === VANISH) e.dead = true;
+    }
+    if (e.threads) {
+      for (let i = 0; i < e.threads.length && !e.dead; i++) this.#runThread(e, e.threads[i]);
+      e.threads = e.threads.filter((t) => !t.done);
+      if (!e.threads.length) e.threads = null;
+    }
+    if (e.dead) return;
+    if (e.tweens) this.#runTweens(e);
+    e.speed += e.accel;
+    e.dir += e.turn;
+    if (e.speed !== 0) {
+      e.x += e.speed * sin(e.dir);
+      e.y -= e.speed * cos(e.dir);
+      if (e.bounce > 0) this.#bounce(e);
+    }
+    e.age++;
+    if (e !== this.boss && this.#isOutside(e)) e.dead = true;
+  }
+
+  #runThread(e, t) {
+    while (!t.done && !e.dead && t.pending === 0 && t.wake <= this.frame + 1e-9) {
+      this.now = t.wake;
+      this.thread = t;
+      const { value, done } = t.gen.next();
+      if (!done) {
+        if (value !== JOIN) t.wake += value;
+        continue;
+      }
+      t.done = true;
+      if (value === VANISH) e.dead = true;
+      const p = t.parent;
+      if (p) {
+        p.joinWake = Math.max(p.joinWake, t.wake);
+        if (--p.pending === 0) {
+          p.wake = p.joinWake;
+          this.#runThread(e, p);
+        }
+      }
+    }
+  }
+
+  #runTweens(e) {
+    e.tweens = e.tweens.filter((t) => {
+      const k = Math.min(1, ++t.elapsed / t.time);
+      const f = t.ease(k);
+      const value = k === 1 ? t.to : t.from + (t.to - t.from) * f;
+      if (t.target) t.target[t.key] = value;
+      else setProp(e, t.key, value, t.loc);
+      return k < 1;
+    });
+    if (!e.tweens.length) e.tweens = null;
+  }
+
+  // Bounces off the left, right and top edges. The bottom stays open.
+  #bounce(e) {
+    const vx = PROPS.vx.get(e);
+    const vy = PROPS.vy.get(e);
+    if ((e.x < 0 && vx < 0) || (e.x > this.width && vx > 0)) {
+      e.x = e.x < 0 ? -e.x : 2 * this.width - e.x;
+      e.dir = -e.dir;
+      e.bounce--;
+    }
+    if (e.bounce > 0 && e.y < 0 && vy < 0) {
+      e.y = -e.y;
+      e.dir = 180 - e.dir;
+      e.bounce--;
+    }
+  }
+
+  #isOutside(e) {
+    const m = this.margin;
+    const endX = e.x + e.length * sin(e.dir);
+    const endY = e.y - e.length * cos(e.dir);
+    return Math.max(e.x, endX) < -m || Math.min(e.x, endX) > this.width + m
+      || Math.max(e.y, endY) < -m || Math.min(e.y, endY) > this.height + m;
+  }
+}
+const FUEL = 400000;
+
+
+// --- src/compiler.js ---
+
+// Turns the syntax tree into closures. Expressions become (env, self) => value.
+// Statements become { sync: true, run } when they can't wait, or { sync: false, gen }
+// (a generator) when they can. Only code that waits pays for a generator.
+//
+// Variables live in `env` objects chained by prototype; `self` is the entity
+// (bullet or boss) that runs the code. All names are checked here, before anything runs.
+
+const READ_ONLY = {
+  aim: (s) => angleOf(s.world.player.x - s.x, s.world.player.y - s.y),
+  age: (s) => s.age,
+  difficulty: (s) => s.world.difficulty,
+  width: (s) => s.world.width,
+  height: (s) => s.world.height,
+};
+const RESERVED = new Set([...Object.keys(PROPS), ...Object.keys(READ_ONLY), 'player', 'parent']);
+const CONSTANTS = { up: 0, right: 90, down: 180, left: 270 };
+
+// name: [fewest arguments, most arguments, (self, ...args) => value]. Arguments are numbers, except for pick and len.
+const FUNCTIONS = {
+  sin: [1, 1, (_, a) => sin(a)],
+  cos: [1, 1, (_, a) => cos(a)],
+  abs: [1, 1, (_, a) => Math.abs(a)],
+  sign: [1, 1, (_, a) => Math.sign(a)],
+  floor: [1, 1, (_, a) => Math.floor(a)],
+  ceil: [1, 1, (_, a) => Math.ceil(a)],
+  round: [1, 1, (_, a) => Math.round(a)],
+  sqrt: [1, 1, (_, a) => Math.sqrt(a)],
+  pow: [2, 2, (_, a, b) => a ** b],
+  min: [1, Infinity, (_, ...a) => Math.min(...a)],
+  max: [1, Infinity, (_, ...a) => Math.max(...a)],
+  clamp: [3, 3, (_, v, lo, hi) => Math.max(lo, Math.min(hi, v))],
+  lerp: [3, 3, (_, a, b, t) => a + (b - a) * t],
+  rand: [0, 2, (s, a = 1, b) => (b === undefined ? s.world.random() * a : a + s.world.random() * (b - a))],
+  randint: [2, 2, (s, a, b) => a + Math.floor(s.world.random() * (b - a + 1))],
+  chance: [1, 1, (s, p) => s.world.random() < p],
+  angle: [2, 2, (_, dx, dy) => angleOf(dx, dy)],
+  toward: [2, 2, (s, x, y) => angleOf(x - s.x, y - s.y)],
+  distance: [2, 2, (s, x, y) => Math.hypot(x - s.x, y - s.y)],
+  pick: [1, 1, (s, list) => list[Math.floor(s.world.random() * list.length)], 'list'],
+  len: [1, 1, (_, list) => list.length, 'list'],
+};
+
+const PLACE = { turn: 0, out: 0, side: 0, scale: 1, boost: 0 };
+const SINK = Symbol('sink'); // where `place` sends its result
+const COPY = Symbol('copy'); // marks the env of a bullet, which owns copies of outer variables
+
+class Scope {
+  constructor(parent = null, names = []) {
+    this.parent = parent;
+    this.names = new Set(names);
+  }
+  has(name) {
+    return this.names.has(name) || (this.parent?.has(name) ?? false);
+  }
+  all() {
+    return [...this.names, ...(this.parent?.all() ?? [])];
+  }
+}
+
+const hasOwn = Object.hasOwn;
+
+// The env that an assignment to `name` writes to.
+function ownerOf(env, name) {
+  let e = env;
+  while (!hasOwn(e, name) && !hasOwn(e, COPY)) e = Object.getPrototypeOf(e);
+  return e;
+}
+
+// Copies all local variables, so a bullet keeps the values from when it was fired.
+function snapshot(env, globals) {
+  const copy = Object.create(globals);
+  for (let e = env; e !== globals; e = Object.getPrototypeOf(e)) {
+    for (const key of Object.keys(e)) if (!hasOwn(copy, key)) copy[key] = e[key];
+  }
+  return copy;
+}
+
+function compile(source) {
+  const decls = new Map();
+  for (const d of parse(PRELUDE, 'prelude')) decls.set(d.name, d);
+  const userDecls = parse(source);
+  for (const d of userDecls) {
+    const existing = decls.get(d.name);
+    if (existing && existing.loc.origin !== 'prelude') fail(`'${d.name}' is already declared on line ${existing.loc.line}.`, d.loc);
+    checkName(d.name, d.loc);
+    decls.set(d.name, d);
+  }
+
+  const lets = userDecls.filter((d) => d.kind === 'let');
+  const globals = new Scope();
+  for (const d of lets) { // in order, so a constant can only use the ones above it
+    d.run = expr(d.value, globals);
+    globals.names.add(d.name);
+  }
+
+  const signatures = [...decls.values()].filter((d) => d.kind !== 'let');
+  for (const d of signatures) {
+    d.scope = new Scope(globals);
+    for (const p of d.params) {
+      checkName(p.name, p.loc);
+      p.run = p.fallback && expr(p.fallback, d.scope);
+      d.scope.names.add(p.name);
+    }
+  }
+  for (const d of signatures) {
+    if (d.kind === 'def') d.run = expr(d.value, d.scope);
+    else if (d.kind === 'bullet') {
+      d.clauses = propClauses(d.clauses, d.scope);
+      d.block = block(d.body, new Scope(d.scope, ['index', 'count']), { kind: 'bullet', loop: null });
+    } else d.block = block(d.body, d.scope, { kind: d.kind, loop: null });
+  }
+
+  const patterns = userDecls.filter((d) => d.kind === 'pattern');
+  if (!patterns.length) fail("There is no pattern to play. Declare one with 'pattern main { ... }'.", { line: 1, col: 1 });
+  const main = patterns.find((p) => p.name === 'main') ?? patterns.at(-1);
+
+  return {
+    patterns: patterns.map((p) => p.name),
+    main: main.name,
+    // Options: pattern, seed, difficulty, width, height, player, maxBullets, margin, hitRadius.
+    start(options = {}) {
+      const name = options.pattern ?? main.name;
+      const pattern = patterns.find((p) => p.name === name);
+      if (!pattern) throw new HanabiError(`There is no pattern called '${name}'.`);
+      const required = pattern.params.find((p) => !p.run);
+      if (required) fail(`'${name}' can't be played on its own: parameter '${required.name}' has no default value.`, required.loc);
+      const world = new World(options);
+      return guard(() => {
+        for (const d of lets) world.globals[d.name] = d.run(world.globals, world.boss);
+        world.boss.body = { block: pattern.block, env: bind(pattern, [], null)(world.globals, world.boss) };
+        const step = world.step.bind(world);
+        world.step = () => guard(step);
+        return world;
+      });
+    },
+  };
+
+  // --- names and errors ---
+
+  function fail(message, loc) {
+    throw new HanabiError(message, loc);
+  }
+
+  function checkName(name, loc) {
+    if (RESERVED.has(name)) fail(`'${name}' is built in, so it can't be used as a new name.`, loc);
+  }
+
+  function find(name, kinds, loc) {
+    const d = decls.get(name);
+    if (d && kinds.includes(d.kind)) return d;
+    if (d) {
+      const how = { pattern: `run ${name}()`, bullet: `fire ${name}()`, shape: `fire ${name}(...)`, def: `${name}(...) inside an expression`, let: name }[d.kind];
+      fail(`'${name}' is a ${d.kind === 'let' ? 'constant' : d.kind}. Use it as: ${how}`, loc);
+    }
+    if (hasOwn(FUNCTIONS, name) && !kinds.includes('def')) fail(`'${name}' is a function, so it only works inside an expression.`, loc);
+    const known = [...decls.values()].filter((o) => kinds.includes(o.kind)).map((o) => o.name);
+    if (kinds.includes('def')) known.push(...Object.keys(FUNCTIONS));
+    const what = kinds.includes('def') ? 'function' : kinds.join(' or ');
+    return fail(`There is no ${what} called '${name}'.${suggest(name, known)}`, loc);
+  }
+
+  // Turns call arguments into (env, self) => the env the callee starts with.
+  // Pass scope = null when there are no arguments to compile.
+  function bind(decl, args, scope) {
+    const given = new Map();
+    args.forEach((a, i) => {
+      const param = a.name ? decl.params.find((p) => p.name === a.name) : decl.params[i];
+      if (!param && a.name) fail(`'${decl.name}' has no parameter '${a.name}'.${suggest(a.name, decl.params.map((p) => p.name))}`, a.loc);
+      if (!param) fail(`'${decl.name}' takes ${decl.params.length} argument${decl.params.length === 1 ? '' : 's'}, but got ${args.length}.`, a.loc);
+      if (given.has(param)) fail(`'${param.name}' is given twice.`, a.loc);
+      given.set(param, expr(a.value, scope));
+    });
+    return (env, self) => {
+      const inner = Object.create(self.world.globals);
+      for (const p of decl.params) {
+        const arg = given.get(p);
+        inner[p.name] = arg ? arg(env, self) : p.run(inner, self);
+      }
+      return inner;
+    };
+  }
+
+  function call(decl, node, scope) {
+    const bound = bind(decl, node.args, scope);
+    const names = new Set(node.args.map((a, i) => a.name ?? decl.params[i].name));
+    const missing = decl.params.find((p) => !p.fallback && !names.has(p.name));
+    if (missing) fail(`'${decl.name}' needs a value for '${missing.name}'.`, node.loc);
+    return bound;
+  }
+
+  // --- expressions ---
+
+  function num(node, scope, what) {
+    const f = expr(node, scope);
+    return (env, self) => {
+      const v = f(env, self);
+      if (typeof v !== 'number' || Number.isNaN(v)) fail(`${what} needs a number, but got ${typeof v === 'number' ? 'an undefined result' : `a ${typeOf(v)}`}.`, node.loc);
+      return v;
+    };
+  }
+
+  function condition(node, scope) {
+    const f = expr(node, scope);
+    return (env, self) => {
+      const v = f(env, self);
+      if (typeof v !== 'boolean') fail(`A condition has to be true or false, but this is a ${typeOf(v)}.`, node.loc);
+      return v;
+    };
+  }
+
+  function expr(node, scope) {
+    const { loc } = node;
+    switch (node.kind) {
+      case 'num':
+      case 'bool': {
+        const { value } = node;
+        return () => value;
+      }
+      case 'list': {
+        const items = node.items.map((i) => expr(i, scope));
+        return (env, self) => items.map((f) => f(env, self));
+      }
+      case 'ternary': {
+        const cond = condition(node.cond, scope);
+        const then = expr(node.then, scope);
+        const other = expr(node.other, scope);
+        return (env, self) => (cond(env, self) ? then(env, self) : other(env, self));
+      }
+      case 'unary': {
+        if (node.op === 'not') {
+          const f = condition(node.value, scope);
+          return (env, self) => !f(env, self);
+        }
+        const f = num(node.value, scope, "'-'");
+        return (env, self) => -f(env, self);
+      }
+      case 'index': {
+        const list = expr(node.list, scope);
+        const index = num(node.index, scope, 'A list index');
+        return (env, self) => {
+          const l = list(env, self);
+          if (!Array.isArray(l)) fail(`Only a list can be indexed with [ ], but this is a ${typeOf(l)}.`, loc);
+          return l[mod(Math.floor(index(env, self)), l.length)]; // wraps around
+        };
+      }
+      case 'member': {
+        const { object, name } = node;
+        if (object === 'player' && (name === 'x' || name === 'y')) return (_, self) => self.world.player[name];
+        if (object === 'player') fail("The player only has 'player.x' and 'player.y'.", loc);
+        if (object !== 'parent') fail(`'.' only works on 'player' and 'parent'.`, loc);
+        if (!hasOwn(PROPS, name)) fail(`There is no property 'parent.${name}'.${suggest(name, Object.keys(PROPS))}`, loc);
+        const { get } = PROPS[name];
+        return (_, self) => get(self.parent ?? self);
+      }
+      case 'var':
+        return variable(node.name, scope, loc);
+      case 'binary':
+        return binary(node, scope);
+      case 'call':
+        return callExpr(node, scope);
+      default:
+        throw new Error(`Unknown expression ${node.kind}`);
+    }
+  }
+
+  function variable(name, scope, loc) {
+    if (hasOwn(PROPS, name)) {
+      const { get } = PROPS[name];
+      return (_, self) => get(self);
+    }
+    if (hasOwn(READ_ONLY, name)) {
+      const get = READ_ONLY[name];
+      return (_, self) => get(self);
+    }
+    if (scope.has(name)) return (env) => env[name];
+    if (hasOwn(CONSTANTS, name)) {
+      const value = CONSTANTS[name];
+      return () => value;
+    }
+    if (name === 'player' || name === 'parent') fail(`Write '${name}.x' or '${name}.y'.`, loc);
+    if (hasOwn(FUNCTIONS, name) || decls.get(name)?.kind === 'def') fail(`'${name}' is a function: call it with parentheses, ${name}(...).`, loc);
+    if (scope.labels?.has(name)) {
+      fail(`'${name}' is different for each bullet, but 'name: value' settings are shared by the whole volley. Set it in the block instead: { ... = ... ${name} ... }`, loc);
+    }
+    const known = [...scope.all(), ...RESERVED, ...Object.keys(CONSTANTS)];
+    return fail(`Unknown name '${name}'.${suggest(name, known)}`, loc);
+  }
+
+  function binary(node, scope) {
+    const { op, loc } = node;
+    if (op === 'and' || op === 'or') {
+      const a = condition(node.left, scope);
+      const b = condition(node.right, scope);
+      return op === 'and' ? (e, s) => a(e, s) && b(e, s) : (e, s) => a(e, s) || b(e, s);
+    }
+    const left = expr(node.left, scope);
+    const right = expr(node.right, scope);
+    if (op === '==') return (e, s) => left(e, s) === right(e, s);
+    if (op === '!=') return (e, s) => left(e, s) !== right(e, s);
+    const apply = arithmetic(op, loc);
+    return (e, s) => apply(left(e, s), right(e, s), s);
+  }
+
+  function arithmetic(op, loc) {
+    const f = {
+      '+': (a, b) => a + b,
+      '-': (a, b) => a - b,
+      '*': (a, b) => a * b,
+      '/': (a, b) => a / b,
+      '%': mod,
+      '~': (a, b, self) => a + (self.world.random() * 2 - 1) * b,
+      '<': (a, b) => a < b,
+      '>': (a, b) => a > b,
+      '<=': (a, b) => a <= b,
+      '>=': (a, b) => a >= b,
+    }[op];
+    return (a, b, self) => {
+      if (typeof a !== 'number' || typeof b !== 'number') {
+        fail(`'${op}' works on numbers, but got a ${typeOf(typeof a !== 'number' ? a : b)}.`, loc);
+      }
+      return f(a, b, self);
+    };
+  }
+
+  function callExpr(node, scope) {
+    const { name, loc } = node;
+    if (decls.has(name) || !hasOwn(FUNCTIONS, name)) {
+      const def = find(name, ['def'], loc);
+      const bound = call(def, node, scope);
+      return (env, self) => {
+        self.world.burn(loc);
+        return def.run(bound(env, self), self);
+      };
+    }
+    const [least, most, f, type = 'number'] = FUNCTIONS[name];
+    const named = node.args.find((a) => a.name);
+    if (named) fail(`'${name}' doesn't take named arguments.`, named.loc);
+    if (node.args.length < least || node.args.length > most) {
+      const range = most === Infinity ? `at least ${least}` : least === most ? least : `${least} to ${most}`;
+      fail(`'${name}' takes ${range} argument${range === 1 ? '' : 's'}, but got ${node.args.length}.`, loc);
+    }
+    const args = node.args.map((a) => expr(a.value, scope));
+    return (env, self) => f(self, ...args.map((g, i) => {
+      const v = g(env, self);
+      if (typeOf(v) !== type) fail(`'${name}' needs a ${type}, but got a ${typeOf(v)}.`, node.args[i].loc);
+      return v;
+    }));
+  }
+
+  // --- statements ---
+
+  // ctx.kind: 'pattern', 'bullet' or 'shape'. ctx.loop: the loop around this code, if any.
+  function block(node, parentScope, ctx) {
+    const scope = new Scope(parentScope);
+    const list = node.body.map((s) => statement(s, scope, ctx));
+    const ownsVariables = scope.names.size > 0;
+    const sync = list.every((s) => s.sync);
+    const result = {
+      sync,
+      loc: node.loc,
+      run: sync && ((env, self) => {
+        if (ownsVariables) env = Object.create(env);
+        for (const s of list) {
+          const signal = s.run(env, self);
+          if (signal) return signal;
+        }
+        return 0;
+      }),
+      gen: function* (env, self) {
+        if (sync) return result.run(env, self);
+        if (ownsVariables) env = Object.create(env);
+        for (const s of list) {
+          const signal = s.sync ? s.run(env, self) : yield* s.gen(env, self);
+          if (signal) return signal;
+        }
+        return 0;
+      },
+    };
+    return result;
+  }
+
+  // Properties set with ':' on a fire statement or a bullet declaration.
+  function propClauses(clauses, scope) {
+    return clauses.map((c) => {
+      if (!hasOwn(PROPS, c.name)) fail(`Bullets have no property '${c.name}'.${suggest(c.name, Object.keys(PROPS))}`, c.loc);
+      return { name: c.name, loc: c.loc, run: expr(c.value, scope) };
+    });
+  }
+
+  function statement(node, scope, ctx) {
+    const { loc } = node;
+    const sync = (run) => ({ sync: true, run });
+    const only = (kinds, what) => {
+      if (!kinds.includes(ctx.kind)) fail(`${what} can't be used inside a ${ctx.kind}.${ctx.kind === 'shape' ? ' A shape is placed in an instant.' : ''}`, loc);
+    };
+    switch (node.kind) {
+      case 'let': {
+        checkName(node.name, loc);
+        const value = expr(node.value, scope);
+        if (scope.names.has(node.name)) fail(`'${node.name}' already exists here. To change it, drop the 'let'.`, loc);
+        scope.names.add(node.name);
+        return sync((env, self) => { env[node.name] = value(env, self); });
+      }
+      case 'assign':
+        return assign(node, scope, ctx);
+      case 'fire':
+        only(['pattern', 'bullet'], "'fire'");
+        return sync(fire(node, scope));
+      case 'place': {
+        only(['shape'], "'place'");
+        const list = node.clauses.map((c) => {
+          if (!hasOwn(PLACE, c.name)) fail(`'place' has no '${c.name}'. It takes ${Object.keys(PLACE).join(', ')}.${suggest(c.name, Object.keys(PLACE))}`, c.loc);
+          return { name: c.name, run: num(c.value, scope, `'${c.name}'`) };
+        });
+        return sync((env, self) => {
+          self.world.burn(loc);
+          const placement = { ...PLACE };
+          for (const c of list) placement[c.name] = c.run(env, self);
+          env[SINK](placement);
+        });
+      }
+      case 'wait': {
+        only(['pattern', 'bullet'], "'wait'");
+        const time = num(node.time, scope, "'wait'");
+        return {
+          sync: false,
+          * gen(env, self) {
+            const t = time(env, self);
+            if (t > 0) yield t;
+          },
+        };
+      }
+      case 'waitUntil': {
+        only(['pattern', 'bullet'], "'wait'");
+        const cond = condition(node.cond, scope);
+        return {
+          sync: false,
+          * gen(env, self) {
+            while (!cond(env, self)) yield 1;
+          },
+        };
+      }
+      case 'repeat':
+      case 'while':
+      case 'for':
+        return loop(node, scope, ctx);
+      case 'if': {
+        const cond = condition(node.cond, scope);
+        const then = block(node.then, scope, ctx);
+        const other = node.other && block(node.other, scope, ctx);
+        if (then.sync && (!other || other.sync)) {
+          return sync((env, self) => (cond(env, self) ? then.run(env, self) : other?.run(env, self)));
+        }
+        return {
+          sync: false,
+          * gen(env, self) {
+            const branch = cond(env, self) ? then : other;
+            return branch ? yield* branch.gen(env, self) : 0;
+          },
+        };
+      }
+      case 'run': {
+        only(['pattern', 'bullet'], "'run'");
+        const pattern = find(node.call.name, ['pattern'], node.call.loc);
+        const bound = call(pattern, node.call, scope);
+        return {
+          sync: false,
+          * gen(env, self) {
+            self.world.burn(loc);
+            return yield* pattern.block.gen(bound(env, self), self);
+          },
+        };
+      }
+      case 'start': {
+        only(['pattern', 'bullet'], "'start'");
+        const body = block(node.body, scope, { ...ctx, loop: null });
+        return sync((env, self) => { self.startThread(body, env); });
+      }
+      case 'together': {
+        only(['pattern', 'bullet'], "'together'");
+        const parts = node.body.body.map((s) => {
+          if (s.kind === 'let') fail("The statements in 'together' all start at once, so a 'let' has to go above it.", s.loc);
+          return block({ body: [s], loc: s.loc }, scope, { ...ctx, loop: null });
+        });
+        return {
+          sync: false,
+          * gen(env, self) {
+            const { thread } = self.world;
+            thread.joinWake = 0;
+            for (const part of parts) {
+              thread.pending++;
+              self.startThread(part, env, thread);
+            }
+            if (parts.length) yield JOIN;
+          },
+        };
+      }
+      case 'vanish':
+        only(['pattern', 'bullet'], "'vanish'");
+        for (let l = ctx.loop; l; l = l.outer) l.canEnd = true;
+        return sync(() => VANISH);
+      case 'break':
+        if (!ctx.loop) fail("'break' only works inside a loop.", loc);
+        ctx.loop.canEnd = true;
+        return sync(() => BREAK);
+      default:
+        throw new Error(`Unknown statement ${node.kind}`);
+    }
+  }
+
+  function loop(node, scope, ctx) {
+    const { loc } = node;
+    if (node.every && ctx.kind === 'shape') fail("'every' can't be used inside a shape. A shape is placed in an instant.", loc);
+    const every = node.every && num(node.every, scope, "'every'");
+    const label = node.kind === 'for' ? node.name : node.label;
+    if (label) checkName(label, loc);
+    const info = { canEnd: false, outer: ctx.loop };
+    const body = block(node.body, label ? new Scope(scope, [label]) : scope, { ...ctx, loop: info });
+    if (node.kind === 'repeat' && !node.count && !every && body.sync && !info.canEnd) {
+      fail("This loop never waits, so it would freeze. Add 'every 5' after 'loop', or a 'wait' inside.", loc);
+    }
+
+    // values(env, self) lists what the label takes on each round.
+    let values;
+    if (node.kind === 'while') {
+      const cond = condition(node.cond, scope);
+      values = function* (env, self) {
+        while (cond(env, self)) yield 0;
+      };
+    } else if (node.kind === 'repeat') {
+      const count = node.count ? num(node.count, scope, "'repeat'") : () => Infinity;
+      values = function* (env, self) {
+        const n = Math.floor(count(env, self) + 1e-9);
+        for (let i = 0; i < n; i++) yield i;
+      };
+    } else if (node.to) {
+      const from = num(node.from, scope, "'for'");
+      const to = num(node.to, scope, "'for'");
+      const step = node.step && num(node.step, scope, "'step'");
+      values = function* (env, self) {
+        const a = from(env, self);
+        const b = to(env, self);
+        const by = step ? step(env, self) : a <= b ? 1 : -1;
+        if (by === 0) fail("'step' can't be 0.", loc);
+        for (let i = 0, v = a; by > 0 ? v < b - 1e-9 : v > b + 1e-9; v = a + ++i * by) yield v;
+      };
+    } else {
+      const list = expr(node.from, scope);
+      values = (env, self) => {
+        const l = list(env, self);
+        if (!Array.isArray(l)) fail(`'for' needs a range like 0..10 or a list, but got a ${typeOf(l)}.`, loc);
+        return l;
+      };
+    }
+
+    const enter = (env, value) => {
+      if (!label) return env;
+      const inner = Object.create(env);
+      inner[label] = value;
+      return inner;
+    };
+    if (body.sync && !every) {
+      return {
+        sync: true,
+        run(env, self) {
+          for (const v of values(env, self)) {
+            self.world.burn(loc);
+            const signal = body.run(enter(env, v), self);
+            if (signal === BREAK) break;
+            if (signal) return signal;
+          }
+          return 0;
+        },
+      };
+    }
+    return {
+      sync: false,
+      * gen(env, self) {
+        for (const v of values(env, self)) {
+          self.world.burn(loc);
+          const inner = enter(env, v);
+          const signal = body.sync ? body.run(inner, self) : yield* body.gen(inner, self);
+          if (signal === BREAK) break;
+          if (signal) return signal;
+          if (every) {
+            const t = every(env, self);
+            if (t > 0) yield t;
+          }
+        }
+        return 0;
+      },
+    };
+  }
+
+  function assign(node, scope, ctx) {
+    const { name, op, loc } = node;
+    const isProp = hasOwn(PROPS, name);
+    if (ctx.kind === 'shape' && isProp) fail(`A shape can't change '${name}'. Use 'place' to position bullets.`, loc);
+    if (ctx.kind === 'shape' && node.time) fail("'over' can't be used inside a shape. A shape is placed in an instant.", loc);
+    if (!isProp) {
+      if (RESERVED.has(name)) fail(`'${name}' can be read but not changed.`, loc);
+      if (!scope.has(name)) {
+        const known = [...scope.all(), ...Object.keys(PROPS)];
+        fail(`Unknown name '${name}'.${suggest(name, known) || ` To create it, write 'let ${name} = ...'.`}`, loc);
+      }
+      if (isGlobal(name, scope)) fail(`'${name}' is a constant. Copy it into a local 'let' to change it.`, loc);
+    }
+    const read = variable(name, scope, loc);
+    const operand = expr(node.value, scope);
+    const apply = op && arithmetic(op, loc);
+    const value = apply ? (env, self) => apply(read(env, self), operand(env, self), self) : operand;
+
+    if (!node.time) {
+      return {
+        sync: true,
+        run(env, self) {
+          const v = value(env, self);
+          const target = isProp ? null : ownerOf(env, name);
+          if (self.tweens) self.cancelTween(target, name);
+          if (isProp) setProp(self, name, v, loc);
+          else target[name] = v;
+        },
+      };
+    }
+
+    if (isProp && PROPS[name].whole) fail(`'${name}' can't change gradually. Drop the 'over'.`, loc);
+    const time = num(node.time, scope, "'over'");
+    // `dir = x over t` takes the short way round; `dir += x over t` turns by exactly x.
+    const shortest = !op;
+    return {
+      sync: true,
+      run(env, self) {
+        const from = read(env, self);
+        const to = value(env, self);
+        const type = typeOf(from);
+        if (type !== 'number') fail(`'${name}' is a ${type}, so it can't change gradually. Drop the 'over'.`, loc);
+        if (typeOf(to) !== type) fail(`'${name}' is a ${type}, but its new value is a ${typeOf(to)}.`, loc);
+        const target = isProp ? null : ownerOf(env, name);
+        self.addTween(target, name, from, { value: to, shortest }, Math.max(1, time(env, self)), node.ease ?? 'linear', loc);
+      },
+    };
+  }
+
+  function isGlobal(name, scope) {
+    let s = scope;
+    while (!s.names.has(name)) s = s.parent;
+    return s === globals;
+  }
+
+  // --- fire ---
+
+  // The chain `ring(8) as i of stack(3) of Petal(i)` is a set of nested loops:
+  // each shape places its bullets relative to every placement of the shape before it.
+  function fire(node, scope) {
+    const { loc } = node;
+    let inner = scope;
+    let bullet = null;
+    const labels = new Set();
+    const shapes = [];
+    node.chain.forEach((link, i) => {
+      const decl = find(link.name, ['shape', 'bullet'], link.loc);
+      if (decl.kind === 'bullet') {
+        if (i < node.chain.length - 1) fail(`'${link.name}' is a bullet, so it has to come last in the 'of' chain.`, link.loc);
+        if (link.label) fail("'as' only works on shapes. Bullets can read 'index' and 'count'.", link.loc);
+        bullet = { decl, bind: call(decl, link, new Scope(inner, ['index', 'count'])) };
+        return;
+      }
+      shapes.push({ decl, bind: call(decl, link, inner), label: link.label, loc: link.loc });
+      if (link.label) {
+        checkName(link.label, link.loc);
+        labels.add(link.label);
+        inner = new Scope(inner, [link.label]);
+      }
+    });
+    if (bullet && node.body) fail(`'${bullet.decl.name}' already has a body, so this 'fire' can't add a block.`, node.body.loc);
+
+    // Settings are evaluated once per volley, by the shooter.
+    const volleyScope = new Scope(scope);
+    volleyScope.labels = new Set([...labels, 'index', 'count']);
+    const settings = propClauses(node.clauses, volleyScope);
+    const body = node.body && block(node.body, new Scope(inner, ['index', 'count']), { kind: 'bullet', loop: null });
+
+    return (env, self) => {
+      const { world } = self;
+      const values = settings.map((c) => c.run(env, self));
+      const spots = [];
+      const visit = (level, here, spot) => {
+        if (level === shapes.length) {
+          spots.push({ ...spot, env: here });
+          return;
+        }
+        const { decl, bind: bindShape, label, loc: at } = shapes[level];
+        const shapeEnv = bindShape(here, self);
+        let i = 0;
+        shapeEnv[SINK] = (p) => {
+          let next = here;
+          if (label) {
+            next = Object.create(here);
+            next[label] = i++;
+          }
+          const turn = spot.turn + p.turn;
+          visit(level + 1, next, {
+            side: spot.side + sin(turn) * p.out + cos(turn) * p.side,
+            forward: spot.forward + cos(turn) * p.out - sin(turn) * p.side,
+            turn,
+            scale: spot.scale * p.scale,
+            boost: spot.boost * p.scale + p.boost,
+          });
+        };
+        try {
+          decl.block.run(shapeEnv, self);
+        } catch (e) {
+          // Point at the user's code, not at the inside of a built-in shape.
+          if (e instanceof HanabiError && e.loc?.origin === 'prelude') fail(`In ${decl.name}(): ${e.message}`, at);
+          throw e;
+        }
+      };
+      visit(0, env, { side: 0, forward: 0, turn: 0, scale: 1, boost: 0 });
+
+      const shared = body && snapshot(env, world.globals);
+      const count = spots.length;
+      for (let index = 0; index < count; index++) {
+        const spot = spots[index];
+        const b = world.spawn(self, loc);
+        if (!b) continue;
+        if (bullet) {
+          const outer = Object.create(spot.env);
+          outer.index = index;
+          outer.count = count;
+          const own = bullet.bind(outer, self);
+          for (const c of bullet.decl.clauses) setProp(b, c.name, c.run(own, self), c.loc);
+          const bodyEnv = Object.create(own);
+          bodyEnv.index = index;
+          bodyEnv.count = count;
+          b.body = { block: bullet.decl.block, env: bodyEnv };
+        } else if (body) {
+          const own = Object.create(shared);
+          for (const l of labels) own[l] = spot.env[l];
+          own.index = index;
+          own.count = count;
+          own[COPY] = true;
+          b.body = { block: body, env: own };
+        }
+        settings.forEach((c, i) => setProp(b, c.name, values[i], c.loc));
+        const { dir } = b;
+        b.x += sin(dir) * spot.forward + cos(dir) * spot.side;
+        b.y += -cos(dir) * spot.forward + sin(dir) * spot.side;
+        b.dir = dir + spot.turn;
+        b.speed = b.speed * spot.scale + spot.boost;
+      }
+    };
+  }
+}
+
+// Endless recursion in a pattern or def ends up here as a RangeError.
+function guard(action) {
+  try {
+    return action();
+  } catch (e) {
+    if (e instanceof RangeError) throw new HanabiError('Something calls itself without end. Check for a pattern that runs itself, or a def that uses itself.');
+    throw e;
+  }
+}
+
+return { compile, HanabiError, KEYWORDS, sin, cos };
+})();
+const EXAMPLES = [
+ {
+  "id": "01-aimed-fan",
+  "title": "Aimed fan",
+  "code": "// Three waves of aimed fans, then a breather.\n// 'difficulty' is a number that the game gives to the script.\n\npattern main {\n  loop {\n    repeat 3 every 12 {\n      fire fan(5 + 2 * difficulty, across: 70) dir: aim speed: 3 type: 7\n    }\n    wait 0.8s\n  }\n}\n"
+ },
+ {
+  "id": "02-spiral-flower",
+  "title": "Spiral flower",
+  "code": "// Two spirals turning against each other.\n\npattern main {\n  let spin = 0\n  loop every 5 - difficulty {\n    fire ring(6) dir: spin       speed: 2.2 type: 6\n    fire ring(6) dir: -spin + 30 speed: 1.8 type: 8\n    spin += 7\n  }\n}\n"
+ },
+ {
+  "id": "03-border-of-wave",
+  "title": "Border of wave",
+  "code": "// The angle's own speed keeps growing, so simple arms fold into moving waves.\n\npattern main {\n  let angle = 0\n  let push = 0\n  loop every 2 {\n    fire ring(3 + difficulty, out: 12) dir: angle speed: 3.4 type: 5\n    push += 0.23\n    angle += push\n  }\n}\n"
+ },
+ {
+  "id": "04-freeze-and-aim",
+  "title": "Freeze and aim",
+  "code": "// Rings slow down, freeze, change type, then all rush at the player.\n\nbullet Sleeper(kind) type: kind speed: 3.5 {\n  speed = 0 over 45 ease out\n  wait 70\n  type = 1\n  dir = aim\n  wait 15\n  type = kind\n  speed = 3.5 + 0.5 * difficulty over 40 ease in\n}\n\npattern main {\n  let kinds = [5, 9, 8]\n  loop as n every 45 {\n    fire ring(16 + 6 * difficulty) of Sleeper(kinds[n]) dir: n * 5\n    x = width / 2 + 90 * sin(n * 70) over 40 ease inout\n  }\n}\n"
+ },
+ {
+  "id": "05-shape-bloom",
+  "title": "Shape bloom",
+  "code": "// Shapes nest with 'of': here, a triangle of bullets on every corner of a ring.\n\npattern main {\n  let turnBy = 0\n  loop every 40 {\n    fire polygon(5, per: 6 + 2 * difficulty) dir: turnBy speed: 1.6 type: 10\n    wait 20\n    fire ring(6 + 2 * difficulty, out: 20) as arm of polygon(3, per: 4, out: 14) dir: -turnBy speed: 1.2 {\n      type = [3, 4][arm]\n      turn = [0.35, -0.35][arm]\n    }\n    turnBy += 13\n  }\n}\n"
+ },
+ {
+  "id": "06-crossing-petals",
+  "title": "Crossing petals",
+  "code": "// The two halves of each volley curve opposite ways and weave through each other.\n\nbullet Curver(side) speed: 2.4 {\n  type = side > 0 ? 6 : 5\n  turn = side * 1.3\n  wait 80\n  turn = 0 over 30\n}\n\npattern main {\n  let base = 0\n  loop every 14 - 2.5 * difficulty {\n    for side in [-1, 1] {\n      fire ring(9) of stack(2, step: 0.5) of Curver(side) dir: base * side\n    }\n    base += 11\n  }\n}\n"
+ },
+ {
+  "id": "07-fireworks",
+  "title": "Fireworks",
+  "code": "// Hanabi means fireworks. Shells fly up, burst, and gravity pulls the sparks down.\n// A bullet can fire more bullets, exactly like the boss does.\n\nbullet Spark(kind) type: kind {\n  loop every 1 {\n    vy += 0.022\n  }\n}\n\nbullet Shell(kind) type: 1 size: 0.8 {\n  dir = up ~ 14\n  speed = 6 ~ 0.8\n  accel = -0.09\n  wait until speed \u003c 0.4\n  let burst = randint(0, 2)\n  if burst == 0      { fire ring(24 + 10 * difficulty) of Spark(kind) speed: 1.9 }\n  else if burst == 1 { fire polygon(5, per: 6 + difficulty) of Spark(kind) speed: 1.7 }\n  else               { fire ring(12 + 4 * difficulty) of stack(3, step: 0.5) of Spark(kind) speed: 0.9 }\n  vanish\n}\n\npattern main {\n  y = -40\n  loop every 38 {\n    fire Shell(pick([3, 4, 6, 9])) x: rand(50, width - 50) y: height + 10\n  }\n}\n"
+ },
+ {
+  "id": "08-laser-web",
+  "title": "Laser web",
+  "code": "// A laser is a bullet with a length. It is thin and harmless at first, as a warning.\n\nbullet Laser(hold) type: 12 length: 700 speed: 0 armed: false size: 0.25 {\n  wait 45\n  armed = true\n  size = 1.6 over 8 ease out\n  wait hold\n  armed = false\n  size = 0 over 10\n  wait 10\n  vanish\n}\n\npattern Web {\n  loop as n {\n    fire ring(5 + 2 * difficulty) of Laser(hold: 40) dir: aim + 20\n    wait 110\n  }\n}\n\npattern main {\n  together {\n    run Web()\n    loop every 24 - 4 * difficulty {\n      fire spray(5, across: 160, vary: 0.5) speed: 1.8 dir: down type: 3\n    }\n  }\n}\n"
+ },
+ {
+  "id": "09-heart-shape",
+  "title": "Heart shape",
+  "code": "// Your own shapes work just like the built-in ones.\n// 'scale' multiplies speed, so the outline keeps its form while it grows.\n\nshape heart(points) {\n  let n = floor(points)\n  repeat n as i {\n    let t = i * 360 / n\n    let hx = pow(sin(t), 3)\n    let hy = (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16\n    place turn: angle(hx, -hy), scale: sqrt(hx * hx + hy * hy)\n  }\n}\n\npattern main {\n  loop as n every 50 {\n    fire heart(28 + 10 * difficulty) dir: up ~ 25 speed: 2 type: [2, 6][n]\n    x = rand(110, width - 110) over 45 ease inout\n  }\n}\n"
+ },
+ {
+  "id": "10-bouncing-rain",
+  "title": "Bouncing rain",
+  "code": "// Bullets with 'bounce' reflect off the left, right and top edges.\n// Each bullet changes type as it uses up its bounces.\n\npattern main {\n  let sway = 0\n  loop every 6 - difficulty {\n    fire line(3, gap: 14) dir: 180 + 70 * sin(sway) speed: 2.6 bounce: 2 size: 0.8 {\n      loop every 1 { type = [8, 5, 1][bounce] }\n    }\n    sway += 9\n  }\n}\n"
+ },
+ {
+  "id": "11-boss-fight",
+  "title": "Boss fight",
+  "code": "// A small boss fight: phases, movement, and orbiting helpers, running together.\n\n// Names for the bullet types. The game decides what they look like.\nlet needle = 5\nlet petal = 6\nlet arrow = 7\nlet helper = 10\nlet bubble = 11\n\ndef orbit_x(a, r) = parent.x + r * sin(a)\ndef orbit_y(a, r) = parent.y - r * cos(a)\n\n// Fires like the boss, but circles around it.\nbullet Helper(angle, life) type: helper size: 1.4 speed: 0 armed: false {\n  let reach = 0\n  reach = 70 over 40 ease out\n  start {\n    loop every 1 {\n      angle += 2.2\n      x = orbit_x(angle, reach)\n      y = orbit_y(angle, reach)\n    }\n  }\n  wait 40\n  start {\n    loop every 9 - 2 * difficulty {\n      fire dir: angle speed: 1.8 type: needle\n      fire dir: angle + 180 speed: 1.8 type: petal\n    }\n  }\n  wait life\n  vanish\n}\n\npattern Wander(times) {\n  repeat times every 80 {\n    x = width / 2 ~ 90 over 60 ease inout\n    y = 90 ~ 25 over 60 ease inout\n  }\n}\n\npattern Opening {\n  repeat 6 every 40 {\n    fire fan(3 + 2 * difficulty, across: 50) of stack(4 + difficulty, step: 0.35) dir: aim speed: 2 type: arrow\n  }\n}\n\npattern Storm {\n  fire ring(4) as i of Helper(i * 90, life: 6s) speed: 0\n  together {\n    run Wander(5)\n    repeat 8 every 50 {\n      fire ring(14 + 6 * difficulty) dir: rand(360) speed: 1.5 type: bubble size: 0.5\n    }\n  }\n}\n\npattern main {\n  loop {\n    run Opening()\n    wait 1s\n    run Storm()\n    wait 1.5s\n  }\n}\n"
+ }
+];
+{
+const $ = (id) => document.getElementById(id);
+const canvas = $('field');
+const ctx = canvas.getContext('2d');
+const editor = $('code');
+const WIDTH = 384;
+const HEIGHT = 448;
+const PLAYER_RADIUS = 2.5;
+// What this page makes of the language's plain type numbers. Every game has its own version of this table.
+// radius: how big it is drawn; hit: how big it is for collisions. Both at size 1.
+const TYPES = [
+  { shape: 'orb', color: '#45d6ff', radius: 7, hit: 4 },
+  { shape: 'orb', color: '#ff3b4e', radius: 7, hit: 4 },
+  { shape: 'dot', color: '#ff8a2b', radius: 4, hit: 2.5 },
+  { shape: 'dot', color: '#ffd93b', radius: 4, hit: 2.5 },
+  { shape: 'rice', color: '#3f7bff', radius: 7, hit: 2.5 },
+  { shape: 'rice', color: '#ff4fd8', radius: 7, hit: 2.5 },
+  { shape: 'kunai', color: '#33d17a', radius: 9, hit: 2.5 },
+  { shape: 'petal', color: '#a35bff', radius: 9, hit: 3 },
+  { shape: 'diamond', color: '#22d3c5', radius: 8, hit: 3 },
+  { shape: 'star', color: '#ffd93b', radius: 9, hit: 4 },
+  { shape: 'bubble', color: '#a35bff', radius: 20, hit: 13 },
+  { shape: 'beam', color: '#ff3b4e', radius: 5, hit: 3.5 },
+];
+// Type 1 is the first row. Numbers past the end start over.
+const typeIndex = (type) => (((type - 1) % TYPES.length) + TYPES.length) % TYPES.length;
+const styleOf = (type) => TYPES[typeIndex(type)];
+const hitRadius = (type) => styleOf(type).hit;
+const BLANK = { id: 'blank', title: 'Blank page', code: 'pattern main {\n  loop every 30 {\n    fire ring(12) dir: aim\n  }\n}\n' };
+const files = [...EXAMPLES, BLANK];
+
+// --- what the page remembers ---
+
+const state = { file: '06-crossing-petals', drafts: {}, difficulty: '1', seed: '1', rate: '1', hitboxes: false };
+const keepable = ['file', 'drafts', 'difficulty', 'seed', 'rate', 'hitboxes'];
+const restore = (saved) => {
+  for (const key of keepable) if (saved && typeof saved[key] === typeof state[key]) state[key] = saved[key];
+  if (!files.some((f) => f.id === state.file)) state.file = files[0].id;
+};
+const save = () => {
+  try {
+    localStorage.setItem('hanabi-playground', JSON.stringify(state));
+  } catch { /* storage is optional */ }
+};
+
+// --- running the pattern ---
+
+const player = { x: WIDTH / 2, y: HEIGHT * 0.85 };
+const held = new Set();
+let program = null;
+let world = null;
+let playing = !matchMedia('(prefers-reduced-motion: reduce)').matches;
+let hits = 0;
+let safeUntil = 0; // no second hit before this frame
+let problemAt = null;
+
+function showProblem(error) {
+  if (error && !(error instanceof Hanabi.HanabiError)) throw error;
+  problemAt = error?.loc ?? null;
+  $('problem').hidden = !error;
+  if (error) $('problem').textContent = (error.loc ? `Line ${error.loc.line}: ` : '') + error.message;
+  paint();
+}
+
+function restart() {
+  if (!program) return;
+  hits = 0;
+  safeUntil = 60;
+  try {
+    const seed = Math.max(0, Math.floor(Number(state.seed) || 0));
+    const difficulty = Math.max(0, Math.min(3, Number(state.difficulty) || 0));
+    world = program.start({ pattern: $('pattern').value, difficulty, seed, player, hitRadius });
+    showProblem(null);
+  } catch (e) {
+    world = null;
+    showProblem(e);
+  }
+}
+
+// Compiles the text. On an error, the last version that worked keeps playing.
+function build() {
+  try {
+    program = Hanabi.compile(editor.value);
+  } catch (e) {
+    showProblem(e);
+    return;
+  }
+  const names = program.patterns;
+  const current = $('pattern').dataset.file === state.file && names.includes($('pattern').value) ? $('pattern').value : program.main;
+  $('pattern').replaceChildren(...names.map((n) => new Option(n, n)));
+  $('pattern').value = current;
+  $('pattern').dataset.file = state.file;
+  $('which').hidden = names.length < 2;
+  restart();
+}
+
+function advance() {
+  if (!world) return;
+  const pace = held.has('Shift') ? 1.4 : 3;
+  player.x += pace * (held.has('ArrowRight') - held.has('ArrowLeft'));
+  player.y += pace * (held.has('ArrowDown') - held.has('ArrowUp'));
+  player.x = Math.max(4, Math.min(WIDTH - 4, player.x));
+  player.y = Math.max(4, Math.min(HEIGHT - 4, player.y));
+  try {
+    world.step();
+  } catch (e) {
+    world = null;
+    showProblem(e);
+    return;
+  }
+  if (world.frame > safeUntil && world.hitTest(player.x, player.y, PLAYER_RADIUS)) {
+    hits++;
+    safeUntil = world.frame + 90;
+  }
+}
+
+// --- drawing ---
+
+const sprites = new Map();
+const SPRITE_SCALE = 4;
+
+const outlines = {
+  orb: (c, r) => c.arc(0, 0, r, 0, 7),
+  dot: (c, r) => c.arc(0, 0, r, 0, 7),
+  bubble: (c, r) => c.arc(0, 0, r, 0, 7),
+  beam: (c, r) => c.arc(0, 0, r, 0, 7),
+  rice: (c, r) => c.ellipse(0, 0, r * 0.45, r, 0, 0, 7),
+  kunai: (c, r) => { c.moveTo(0, -r); c.lineTo(r * 0.5, r * 0.25); c.lineTo(r * 0.16, r * 0.25); c.lineTo(r * 0.16, r); c.lineTo(-r * 0.16, r); c.lineTo(-r * 0.16, r * 0.25); c.lineTo(-r * 0.5, r * 0.25); c.closePath(); },
+  petal: (c, r) => { c.moveTo(0, r); c.bezierCurveTo(r * 0.9, r * 0.2, r * 0.65, -r * 0.8, r * 0.18, -r); c.lineTo(0, -r * 0.7); c.lineTo(-r * 0.18, -r); c.bezierCurveTo(-r * 0.65, -r * 0.8, -r * 0.9, r * 0.2, 0, r); },
+  diamond: (c, r) => { c.moveTo(0, -r); c.lineTo(r * 0.5, 0); c.lineTo(0, r); c.lineTo(-r * 0.5, 0); c.closePath(); },
+  star: (c, r) => { for (let i = 0; i < 10; i++) c.lineTo(Hanabi.sin(i * 36) * (i % 2 ? r * 0.48 : r), -Hanabi.cos(i * 36) * (i % 2 ? r * 0.48 : r)); c.closePath(); },
+};
+
+// One picture per row of TYPES, reused for every bullet.
+function sprite(type) {
+  const key = typeIndex(type);
+  let image = sprites.get(key);
+  if (image) return image;
+  const { shape: outline, color, radius: r } = TYPES[key];
+  image = document.createElement('canvas');
+  image.width = image.height = Math.ceil((r + 2) * 2 * SPRITE_SCALE);
+  const c = image.getContext('2d');
+  c.setTransform(SPRITE_SCALE, 0, 0, SPRITE_SCALE, image.width / 2, image.height / 2);
+  const shape = (size) => { c.beginPath(); outlines[outline](c, size); };
+  c.lineJoin = 'round';
+  shape(r);
+  if (outline === 'bubble') {
+    const glass = c.createRadialGradient(0, 0, r * 0.3, 0, 0, r);
+    glass.addColorStop(0, '#fff');
+    glass.addColorStop(0.55, color);
+    glass.addColorStop(1, color);
+    c.globalAlpha = 0.85;
+    c.fillStyle = glass;
+    c.fill();
+  } else {
+    c.fillStyle = color;
+    c.strokeStyle = 'rgba(18,8,20,.75)';
+    c.lineWidth = 1.6;
+    c.stroke();
+    c.fill();
+    shape(r * 0.58);
+    c.fillStyle = '#fff';
+    c.fill();
+  }
+  sprites.set(key, image);
+  return image;
+}
+
+let zoom = 1;
+function draw() {
+  ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = '#120d15';
+  ctx.fillRect(0, 0, WIDTH, HEIGHT);
+  if (!world) return;
+
+  const { boss } = world;
+  ctx.translate(boss.x, boss.y);
+  ctx.fillStyle = '#ff5238';
+  for (let i = 0; i < 8; i++) {
+    ctx.rotate(Math.PI / 4);
+    ctx.beginPath();
+    ctx.ellipse(0, -9, 3.6, 6.5, 0, 0, 7);
+    ctx.fill();
+  }
+
+  // Large bullets go below small ones, so that nothing dangerous is hidden.
+  const order = [[], [], []];
+  for (const b of world.bullets) order[b.length > 0 ? 0 : styleOf(b.type).shape === 'bubble' ? 1 : 2].push(b);
+  for (const b of order.flat()) {
+    ctx.globalAlpha = b.armed ? 1 : 0.4; // faint while it can't hurt
+    const s = Math.max(0, b.size);
+    const sn = Hanabi.sin(b.dir);
+    const cs = Hanabi.cos(b.dir);
+    if (b.length > 0) {
+      const style = styleOf(b.type);
+      const radius = style.radius * s;
+      ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+      ctx.lineCap = 'round';
+      for (const [width, color] of [[2 * radius, style.color], [radius, '#fff']]) {
+        if (width <= 0) continue;
+        ctx.beginPath();
+        ctx.moveTo(b.x, b.y);
+        ctx.lineTo(b.x + sn * b.length, b.y - cs * b.length);
+        ctx.lineWidth = width;
+        ctx.strokeStyle = color;
+        ctx.stroke();
+      }
+      continue;
+    }
+    const image = sprite(b.type);
+    const k = (s * zoom) / SPRITE_SCALE;
+    ctx.setTransform(cs * k, sn * k, -sn * k, cs * k, b.x * zoom, b.y * zoom);
+    ctx.drawImage(image, -image.width / 2, -image.height / 2);
+  }
+
+  ctx.setTransform(zoom, 0, 0, zoom, 0, 0);
+  ctx.globalAlpha = 1;
+  if (state.hitboxes) {
+    ctx.strokeStyle = '#3dff8b';
+    ctx.lineWidth = 1;
+    for (const b of world.bullets) {
+      const r = hitRadius(b.type) * b.size;
+      if (!b.armed || r <= 0) continue;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate((b.dir * Math.PI) / 180);
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI);
+      ctx.arc(0, -b.length, r, Math.PI, 0);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  const hurt = world.frame < safeUntil && hits > 0;
+  ctx.globalAlpha = hurt && world.frame % 10 < 5 ? 0.3 : 1;
+  ctx.translate(player.x, player.y);
+  ctx.beginPath();
+  ctx.moveTo(0, -13);
+  ctx.lineTo(9, 10);
+  ctx.lineTo(0, 5);
+  ctx.lineTo(-9, 10);
+  ctx.closePath();
+  ctx.fillStyle = '#f6eef3';
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(0, 0, PLAYER_RADIUS + 1, 0, 7);
+  ctx.fillStyle = '#ff5238';
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function report() {
+  if (!world) {
+    $('stats').textContent = 'Stopped';
+    return;
+  }
+  const parts = [`${world.bullets.length} bullets`, `${(world.frame / 60).toFixed(1)} s`, `hit ${hits} time${hits === 1 ? '' : 's'}`];
+  if (world.dropped) parts.push(`${world.dropped} bullets refused (limit ${world.maxBullets})`);
+  if (world.finished) parts.push('pattern finished');
+  $('stats').textContent = parts.join(', ');
+}
+
+let last = 0;
+let owed = 0;
+function tick(now) {
+  if (playing) {
+    owed = Math.min(owed + ((now - last) / 1000) * 60 * Number(state.rate), 5);
+    for (; owed >= 1; owed--) advance();
+  }
+  last = now;
+  draw();
+  report();
+  requestAnimationFrame(tick);
+}
+
+function fit() {
+  const box = $('frame').getBoundingClientRect();
+  const stacked = matchMedia('(max-width: 679px)').matches;
+  const width = Math.floor(Math.min(box.width, stacked ? innerHeight * 0.6 : Infinity, stacked ? Infinity : (box.height * WIDTH) / HEIGHT));
+  const ratio = Math.min(devicePixelRatio || 1, 2);
+  canvas.style.width = `${width}px`;
+  canvas.style.height = `${(width * HEIGHT) / WIDTH}px`;
+  canvas.width = Math.round(width * ratio);
+  canvas.height = Math.round((width * HEIGHT * ratio) / WIDTH);
+  zoom = canvas.width / WIDTH;
+}
+
+// --- editor ---
+
+const escape = (text) => text.replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
+const TOKENS = /(\/\/.*)|(\b\d+(?:\.\d+)?s?\b)|([A-Za-z_]\w*)(?=(\()|(:)|)/g;
+
+function highlight(line) {
+  let out = '';
+  let end = 0;
+  for (const m of line.matchAll(TOKENS)) {
+    const [text, note, num, word, call, setting] = m;
+    const kind = note ? 'note' : num ? 'num' : Hanabi.KEYWORDS.has(word) ? 'kw' : call ? 'call' : setting ? 'prop' : null;
+    out += escape(line.slice(end, m.index)) + (kind ? `<i class="${kind}">${escape(text)}</i>` : escape(text));
+    end = m.index + text.length;
+  }
+  return out + escape(line.slice(end));
+}
+
+function paint() {
+  const lines = editor.value.split('\n');
+  const bad = problemAt?.line;
+  $('paint').innerHTML = `${lines.map((l, i) => (i + 1 === bad ? `<span class="bad">${highlight(l)}</span>` : highlight(l))).join('\n')}\n`;
+  $('lines').innerHTML = lines.map((_, i) => (i + 1 === bad ? `<b>${i + 1}</b>` : i + 1)).join('\n');
+}
+
+let timer = 0;
+function edited() {
+  const file = files.find((f) => f.id === state.file);
+  if (editor.value === file.code) delete state.drafts[file.id];
+  else state.drafts[file.id] = editor.value;
+  $('reset').hidden = !(file.id in state.drafts);
+  save();
+  paint();
+  clearTimeout(timer);
+  timer = setTimeout(build, 300);
+}
+
+function open(id) {
+  state.file = id;
+  $('example').value = id;
+  editor.value = state.drafts[id] ?? files.find((f) => f.id === id).code;
+  $('reset').hidden = !(id in state.drafts);
+  $('editor').scrollTo(0, 0);
+  problemAt = null;
+  save();
+  paint();
+  clearTimeout(timer);
+  world = null;
+  program = null;
+  build();
+}
+
+// execCommand keeps the browser's own undo history working.
+const insert = (text) => document.execCommand('insertText', false, text);
+let leaving = false; // Escape, then Tab, moves the focus out of the editor
+editor.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') leaving = true;
+  else if (e.key === 'Tab' && !leaving && !e.shiftKey) {
+    e.preventDefault();
+    insert('  ');
+  } else if (e.key === 'Enter' && !e.isComposing) {
+    const before = editor.value.slice(editor.value.lastIndexOf('\n', editor.selectionStart - 1) + 1, editor.selectionStart);
+    e.preventDefault();
+    insert(`\n${/^\s*/.exec(before)[0]}${/\{\s*$/.test(before) ? '  ' : ''}`);
+  } else if (e.key !== 'Shift') leaving = false;
+});
+editor.addEventListener('input', edited);
+
+// --- controls ---
+
+function setPlaying(value) {
+  playing = value;
+  $('play').textContent = playing ? 'Pause' : 'Play';
+}
+function showTab(name) {
+  for (const [tab, panel] of [['tab-code', 'code-panel'], ['tab-guide', 'guide']]) {
+    $(tab).setAttribute('aria-selected', tab === name);
+    $(panel).hidden = tab !== name;
+  }
+}
+
+$('play').addEventListener('click', () => {
+  if (!playing && (!world || world.finished)) restart();
+  setPlaying(!playing);
+});
+$('restart').addEventListener('click', restart);
+$('step').addEventListener('click', () => {
+  setPlaying(false);
+  advance();
+});
+$('example').addEventListener('change', (e) => open(e.target.value));
+$('pattern').addEventListener('change', restart);
+for (const id of ['difficulty', 'seed']) {
+  $(id).addEventListener('change', (e) => {
+    state[id] = e.target.value;
+    save();
+    restart();
+  });
+}
+$('rate').addEventListener('change', (e) => {
+  state.rate = e.target.value;
+  save();
+});
+$('hitboxes').addEventListener('change', (e) => {
+  state.hitboxes = e.target.checked;
+  save();
+});
+$('reset').addEventListener('click', () => {
+  delete state.drafts[state.file];
+  open(state.file);
+});
+$('copy').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(editor.value);
+    $('copy').textContent = 'Copied';
+  } catch {
+    editor.select();
+    $('copy').textContent = 'Selected';
+  }
+  setTimeout(() => { $('copy').textContent = 'Copy'; }, 1500);
+});
+$('problem').addEventListener('click', () => {
+  if (!problemAt) return;
+  const start = editor.value.split('\n').slice(0, problemAt.line - 1).join('\n').length + (problemAt.line > 1 ? 1 : 0);
+  editor.focus();
+  editor.setSelectionRange(start + problemAt.col - 1, start + problemAt.col - 1);
+});
+$('tab-code').addEventListener('click', () => showTab('tab-code'));
+$('tab-guide').addEventListener('click', () => showTab('tab-guide'));
+
+canvas.addEventListener('pointermove', (e) => {
+  const box = canvas.getBoundingClientRect();
+  player.x = ((e.clientX - box.left) / box.width) * WIDTH;
+  player.y = ((e.clientY - box.top) / box.height) * HEIGHT;
+});
+canvas.addEventListener('keydown', (e) => {
+  if (!e.key.startsWith('Arrow') && e.key !== 'Shift') return;
+  held.add(e.key);
+  if (e.key !== 'Shift') e.preventDefault();
+});
+canvas.addEventListener('keyup', (e) => held.delete(e.key));
+canvas.addEventListener('blur', () => held.clear());
+
+// --- start ---
+
+$('example').append(...files.map((f) => new Option(f.title, f.id)));
+$('types').append(...TYPES.map((_, i) => {
+  const label = document.createElement('span');
+  label.className = 'sample';
+  const picture = sprite(i + 1);
+  picture.style.width = `${picture.width / SPRITE_SCALE}px`;
+  label.append(picture, String(i + 1));
+  return label;
+}));
+sprites.clear(); // the pictures now belong to the guide
+
+function begin(carried) {
+  try {
+    restore(JSON.parse(localStorage.getItem('hanabi-playground')));
+  } catch { /* storage is optional */ }
+  restore(carried);
+  for (const id of ['difficulty', 'seed', 'rate']) $(id).value = state[id];
+  $('hitboxes').checked = state.hitboxes;
+  open(state.file);
+  if (!playing) for (let i = 0; i < 200; i++) advance(); // a still picture with bullets in it
+  setPlaying(playing);
+  const resized = new ResizeObserver(fit);
+  resized.observe($('frame'));
+  fit();
+  requestAnimationFrame((now) => {
+    last = now;
+    tick(now);
+  });
+}
+window.claude?.hot?.snapshot(() => state);
+if (window.claude?.hot?.ready) window.claude.hot.ready((data) => begin(data));
+else begin(window.claude?.hot?.data);
+
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+// The two halves of each volley curve opposite ways and weave through each other.
+
+bullet Curver(side) speed: 2.4 {
+  type = side > 0 ? 6 : 5
+  turn = side * 1.3
+  wait 80
+  turn = 0 over 30
+}
+
+pattern main {
+  let base = 0
+  loop every 14 - 2.5 * difficulty {
+    for side in [-1, 1] {
+      fire ring(9) of stack(2, step: 0.5) of Curver(side) dir: base * side
+    }
+    base += 11
+  }
+}

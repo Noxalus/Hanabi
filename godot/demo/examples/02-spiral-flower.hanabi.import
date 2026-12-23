@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://8wty8xgxyyew"
+path="res://.godot/imported/02-spiral-flower.hanabi-21194036f56ce7f7251cf40e213e24e2.res"
+
+[deps]
+
+source_file="res://demo/examples/02-spiral-flower.hanabi"
+dest_files=["res://.godot/imported/02-spiral-flower.hanabi-21194036f56ce7f7251cf40e213e24e2.res"]
+
+[params]
+

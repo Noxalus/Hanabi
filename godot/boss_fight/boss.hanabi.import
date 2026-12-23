@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://c50ldsp5inw64"
+path="res://.godot/imported/boss.hanabi-b362e25eea36777cad8e9b09bc54c25d.res"
+
+[deps]
+
+source_file="res://boss_fight/boss.hanabi"
+dest_files=["res://.godot/imported/boss.hanabi-b362e25eea36777cad8e9b09bc54c25d.res"]
+
+[params]
+

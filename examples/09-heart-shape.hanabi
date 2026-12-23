@@ -1,0 +1,19 @@
+// Your own shapes work just like the built-in ones.
+// 'scale' multiplies speed, so the outline keeps its form while it grows.
+
+shape heart(points) {
+  let n = floor(points)
+  repeat n as i {
+    let t = i * 360 / n
+    let hx = pow(sin(t), 3)
+    let hy = (13 * cos(t) - 5 * cos(2 * t) - 2 * cos(3 * t) - cos(4 * t)) / 16
+    place turn: angle(hx, -hy), scale: sqrt(hx * hx + hy * hy)
+  }
+}
+
+pattern main {
+  loop as n every 50 {
+    fire heart(28 + 10 * difficulty) dir: up ~ 25 speed: 2 type: [2, 6][n]
+    x = rand(110, width - 110) over 45 ease inout
+  }
+}

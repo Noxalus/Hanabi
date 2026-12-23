@@ -1,0 +1,102 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://boss_fight/Game.cs" id="game"]
+[ext_resource type="Script" path="res://boss_fight/Player.cs" id="player"]
+[ext_resource type="Script" path="res://boss_fight/Boss.cs" id="boss"]
+[ext_resource type="Script" path="res://addons/hanabi/HanabiField.cs" id="field"]
+[ext_resource type="Script" path="res://addons/hanabi/HanabiBulletType.cs" id="bullet_type"]
+[ext_resource type="Resource" path="res://boss_fight/boss.hanabi" id="patterns"]
+[ext_resource type="PackedScene" path="res://boss_fight/shot.tscn" id="shot"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/petal.png" id="petal_picture"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/needle.png" id="needle_picture"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/orb.png" id="orb_picture"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/shell.png" id="shell_picture"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/player.png" id="player_picture"]
+[ext_resource type="Texture2D" path="res://boss_fight/art/boss.png" id="boss_picture"]
+
+[sub_resource type="Resource" id="petal"]
+script = ExtResource("bullet_type")
+Texture = ExtResource("petal_picture")
+Scale = 0.25
+HitRadius = 3.5
+
+[sub_resource type="Resource" id="needle"]
+script = ExtResource("bullet_type")
+Texture = ExtResource("needle_picture")
+Scale = 0.25
+HitRadius = 2.5
+
+[sub_resource type="Resource" id="orb"]
+script = ExtResource("bullet_type")
+Texture = ExtResource("orb_picture")
+Scale = 0.25
+HitRadius = 9
+
+[sub_resource type="Resource" id="shell"]
+script = ExtResource("bullet_type")
+Texture = ExtResource("shell_picture")
+Scale = 0.25
+HitRadius = 6
+
+[node name="BossFight" type="Node2D" node_paths=PackedStringArray("field", "player", "boss", "healthBar", "phase", "lives", "message")]
+script = ExtResource("game")
+field = NodePath("Field")
+player = NodePath("Player")
+boss = NodePath("Boss")
+healthBar = NodePath("HealthBar")
+phase = NodePath("Phase")
+lives = NodePath("Lives")
+message = NodePath("Message")
+
+[node name="Boss" type="Node2D" parent="." node_paths=PackedStringArray("Field")]
+position = Vector2(192, -40)
+script = ExtResource("boss")
+phases = PackedStringArray("Sparks", "Pinwheel", "Fireworks")
+phaseHealth = PackedInt32Array(400, 500, 600)
+PatternFile = ExtResource("patterns")
+Field = NodePath("../Field")
+
+[node name="Picture" type="Sprite2D" parent="Boss"]
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("boss_picture")
+
+[node name="Player" type="Node2D" parent="." node_paths=PackedStringArray("field", "boss")]
+position = Vector2(192, 400)
+script = ExtResource("player")
+field = NodePath("../Field")
+boss = NodePath("../Boss")
+shot = ExtResource("shot")
+
+[node name="Picture" type="Sprite2D" parent="Player"]
+position = Vector2(0, -3)
+scale = Vector2(0.25, 0.25)
+texture = ExtResource("player_picture")
+
+[node name="Field" type="Node2D" parent="." node_paths=PackedStringArray("Player")]
+script = ExtResource("field")
+Player = NodePath("../Player")
+BulletTypes = Array[ExtResource("bullet_type")]([SubResource("petal"), SubResource("needle"), SubResource("orb"), SubResource("shell")])
+
+[node name="HealthBar" type="ColorRect" parent="."]
+offset_left = 8.0
+offset_top = 8.0
+offset_right = 376.0
+offset_bottom = 12.0
+color = Color(1, 0.48, 0.19, 1)
+
+[node name="Phase" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 14.0
+theme_override_font_sizes/font_size = 12
+
+[node name="Lives" type="Label" parent="."]
+offset_left = 8.0
+offset_top = 426.0
+theme_override_font_sizes/font_size = 12
+
+[node name="Message" type="Label" parent="."]
+offset_top = 200.0
+offset_right = 384.0
+offset_bottom = 250.0
+theme_override_font_sizes/font_size = 18
+horizontal_alignment = 1

@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://wca83x4c4os1"
+path="res://.godot/imported/09-heart-shape.hanabi-26733b717d3eeed64d80c16c8ff0f87f.res"
+
+[deps]
+
+source_file="res://demo/examples/09-heart-shape.hanabi"
+dest_files=["res://.godot/imported/09-heart-shape.hanabi-26733b717d3eeed64d80c16c8ff0f87f.res"]
+
+[params]
+

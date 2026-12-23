@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://bqrb8hbvvsudu"
+path="res://.godot/imported/07-fireworks.hanabi-5b34f224262727fff921afd7dead1cf5.res"
+
+[deps]
+
+source_file="res://demo/examples/07-fireworks.hanabi"
+dest_files=["res://.godot/imported/07-fireworks.hanabi-5b34f224262727fff921afd7dead1cf5.res"]
+
+[params]
+

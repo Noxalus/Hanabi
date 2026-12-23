@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://dnedtqprk43u"
+path="res://.godot/imported/04-freeze-and-aim.hanabi-1506764d6aa8405a68ce04665892ac55.res"
+
+[deps]
+
+source_file="res://demo/examples/04-freeze-and-aim.hanabi"
+dest_files=["res://.godot/imported/04-freeze-and-aim.hanabi-1506764d6aa8405a68ce04665892ac55.res"]
+
+[params]
+

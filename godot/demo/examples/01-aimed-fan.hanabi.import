@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://bjlys1hexy4px"
+path="res://.godot/imported/01-aimed-fan.hanabi-9f9a66ce826994fd70f1ec42395198bb.res"
+
+[deps]
+
+source_file="res://demo/examples/01-aimed-fan.hanabi"
+dest_files=["res://.godot/imported/01-aimed-fan.hanabi-9f9a66ce826994fd70f1ec42395198bb.res"]
+
+[params]
+

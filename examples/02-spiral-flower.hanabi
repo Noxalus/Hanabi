@@ -1,0 +1,10 @@
+// Two spirals turning against each other.
+
+pattern main {
+  let spin = 0
+  loop every 5 - difficulty {
+    fire ring(6) dir: spin       speed: 2.2 type: 6
+    fire ring(6) dir: -spin + 30 speed: 1.8 type: 8
+    spin += 7
+  }
+}

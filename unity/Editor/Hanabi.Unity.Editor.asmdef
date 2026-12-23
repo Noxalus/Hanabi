@@ -1,0 +1,7 @@
+{
+  "name": "Hanabi.Unity.Editor",
+  "rootNamespace": "Hanabi.Unity.Editor",
+  "references": ["Hanabi", "Hanabi.Unity"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

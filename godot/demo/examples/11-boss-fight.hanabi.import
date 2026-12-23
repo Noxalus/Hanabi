@@ -1,0 +1,14 @@
+[remap]
+
+importer="hanabi.script"
+type="Resource"
+uid="uid://cmorcvmu11fa7"
+path="res://.godot/imported/11-boss-fight.hanabi-23a49e811f6b0012445298ada2c27956.res"
+
+[deps]
+
+source_file="res://demo/examples/11-boss-fight.hanabi"
+dest_files=["res://.godot/imported/11-boss-fight.hanabi-23a49e811f6b0012445298ada2c27956.res"]
+
+[params]
+
