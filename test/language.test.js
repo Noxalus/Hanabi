@@ -199,6 +199,7 @@ test('vanish, and code that runs on bullets', () => {
 test('bullets leave the field and bounces keep them inside', () => {
   assert.equal(main('fire dir: left speed: 10', 40).bullets.length, 0);
   assert.equal(main('fire dir: left speed: 10', 40).finished, true);
+  assert.equal(main('start loop every 5 { x += 1 } wait 10 vanish', 20).finished, true);
   const [b] = main('x = 10 fire dir: left speed: 4 bounce: 1', 10).bullets;
   near(b.x, 30);
   assert.equal(b.bounce, 0);

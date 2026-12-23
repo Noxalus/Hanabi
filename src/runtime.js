@@ -119,7 +119,7 @@ export class World {
 
   // The main pattern is over and nothing is left on screen.
   get finished() {
-    return this.frame > 0 && !this.boss.threads?.length && !this.bullets.length;
+    return this.frame > 0 && (this.boss.dead || !this.boss.threads?.length) && !this.bullets.length;
   }
 
   random() { // mulberry32
