@@ -1,3 +1,4 @@
+using System.IO;
 using UnityEditor;
 using UnityEngine;
 
@@ -5,10 +6,11 @@ namespace Hanabi.Unity.Editor
 {
     internal static class HanabiMenu
     {
-        private const string NewScript = "pattern main {\n  loop every 30 {\n    fire ring(12) dir: aim speed: 2\n  }\n}\n";
+        private const string NewScript = "Packages/com.noxalus.hanabi/Editor/New Pattern.hanabi.txt";
 
         [MenuItem("Assets/Create/Hanabi/Script", false, 80)]
-        private static void CreateScript() => ProjectWindowUtil.CreateAssetWithContent("New Pattern.hanabi", NewScript);
+        private static void CreateScript() =>
+            ProjectWindowUtil.CreateScriptAssetFromTemplateFile(Path.GetFullPath(NewScript), "New Pattern.hanabi");
 
         [MenuItem("GameObject/Hanabi/Bullet Field", false, 10)]
         private static void CreateField(MenuCommand command) => Create<HanabiField>("Bullet Field", command);

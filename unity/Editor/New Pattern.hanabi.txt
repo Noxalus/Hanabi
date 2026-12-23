@@ -1,0 +1,5 @@
+pattern main {
+  loop every 30 {
+    fire ring(12) dir: aim speed: 2
+  }
+}
