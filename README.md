@@ -21,7 +21,7 @@ Every 45 frames, a ring of bullets flies out, brakes, turns towards the player a
 
 ## Try it
 
-Open `playground.html` in a browser. It needs no install or server. Edit the code and the pattern restarts as you type.
+Open the [playground](https://noxalus.github.io/Hanabi/), or `playground.html` from this repository: it needs no install or server. Edit the code and the pattern restarts as you type.
 
 ## The ideas behind it
 
