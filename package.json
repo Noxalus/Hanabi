@@ -8,7 +8,8 @@
   "bin": { "hanabi": "bin/hanabi.js" },
   "scripts": {
     "test": "node --test",
-    "build": "node tools/build.js && node tools/engines.js",
+    "build": "node tools/build.js && node tools/engines.js && node tools/vscode.js",
+    "vsix": "node tools/vscode.js && cd vscode && npx --yes @vscode/vsce@4.1.1 package --out hanabi.vsix",
     "record": "node tools/record.js"
   },
   "engines": { "node": ">=20" }

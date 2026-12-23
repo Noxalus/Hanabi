@@ -23,6 +23,8 @@ Every 45 frames, a ring of bullets flies out, brakes, turns towards the player a
 
 Open the [playground](https://noxalus.github.io/Hanabi/), or `playground.html` from this repository: it needs no install or server. Edit the code and the pattern restarts as you type.
 
+To write patterns in VS Code, install the [Hanabi extension](vscode/README.md). It colours `.hanabi` files and underlines mistakes as you type.
+
 ## The ideas behind it
 
 - **Shapes nest.** `ring(6) of fan(3) of stack(4)` is a ring of fans of stacks. You can write your own shapes, and the built-in ones are written in Hanabi too ([src/prelude.js](src/prelude.js)).
@@ -104,6 +106,7 @@ node bin/hanabi.js trace examples/07-fireworks.hanabi > bullets.jsonl
 - `dotnet test dotnet/Hanabi.Tests` tests the C# version, with .NET 10. It has to do exactly what the JavaScript version does, error messages included.
 - `npm run record` records what the JavaScript version does, for the C# tests. Run it after changing the language, then change `dotnet/Hanabi` until its tests pass. `test/cases.json` holds the small scripts that are compared.
 - `npm run build` rebuilds `playground.html` from `src`, `examples` and `playground`, and copies `dotnet/Hanabi`, `examples`, the boss of the example game (`game/boss.hanabi`) and `LICENSE` into `unity` and `godot`. Run it after changing any of those.
+- `npm run vsix` builds the VS Code extension from `src` and `vscode`. After adding a keyword or a property, add it to `vscode/grammar.json` too.
 
 ## Not supported yet
 

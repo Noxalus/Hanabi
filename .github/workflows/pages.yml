@@ -1,4 +1,4 @@
-# Publishes the playground at https://noxalus.github.io/Hanabi/
+# Publishes the playground at https://noxalus.github.io/Hanabi/, and the VS Code extension next to it as hanabi.vsix
 name: Playground
 
 on:
@@ -27,7 +27,8 @@ jobs:
         with:
           node-version: 24
       - run: node tools/build.js
-      - run: mkdir site && cp playground.html site/index.html
+      - run: npm run vsix
+      - run: mkdir site && cp playground.html site/index.html && cp vscode/hanabi.vsix site
       - uses: actions/upload-pages-artifact@v5
         with:
           path: site

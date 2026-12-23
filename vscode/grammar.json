@@ -1,0 +1,52 @@
+{
+  "name": "Hanabi",
+  "scopeName": "source.hanabi",
+  "patterns": [{ "include": "#code" }],
+  "repository": {
+    "code": {
+      "patterns": [
+        { "name": "comment.line.double-slash.hanabi", "match": "//.*" },
+        {
+          "match": "\\b(pattern|bullet|shape|def)\\b(?:\\s+([A-Za-z_]\\w*))?",
+          "captures": {
+            "1": { "name": "storage.type.hanabi" },
+            "2": { "name": "entity.name.function.hanabi" }
+          }
+        },
+        { "name": "storage.type.hanabi", "match": "\\blet\\b" },
+        {
+          "match": "\\b(ease)\\s+(in|out|inout|linear)\\b",
+          "captures": {
+            "1": { "name": "keyword.control.hanabi" },
+            "2": { "name": "constant.language.hanabi" }
+          }
+        },
+        {
+          "begin": "\\bfor\\b",
+          "beginCaptures": { "0": { "name": "keyword.control.hanabi" } },
+          "end": "(?=[{}])",
+          "patterns": [
+            { "name": "keyword.control.hanabi", "match": "\\bstep\\b(?!\\()" },
+            { "include": "#code" }
+          ]
+        },
+        {
+          "name": "keyword.control.hanabi",
+          "match": "\\b(fire|of|as|place|wait|until|repeat|loop|every|while|in|if|else|run|start|together|vanish|break|over|ease)\\b"
+        },
+        { "name": "keyword.operator.logical.hanabi", "match": "\\b(and|or|not)\\b" },
+        { "name": "constant.language.hanabi", "match": "\\b(true|false)\\b" },
+        { "name": "keyword.operator.hanabi", "match": "\\.\\.|[-+*/=!<>]=|[-+*/%~<>=?]" },
+        { "name": "constant.numeric.hanabi", "match": "(\\b\\d+(\\.\\d+)?|\\.\\d+)s?\\b" },
+        { "name": "entity.name.function.hanabi", "match": "\\b[A-Za-z_]\\w*(?=\\()" },
+        { "name": "entity.other.attribute-name.hanabi", "match": "\\b[A-Za-z_]\\w*(?=:)" },
+        {
+          "name": "variable.language.hanabi",
+          "match": "\\b(x|y|dir|speed|vx|vy|turn|accel|type|size|length|armed|bounce|aim|age|player|parent|difficulty|width|height|index|count)\\b"
+        },
+        { "name": "constant.language.hanabi", "match": "\\b(up|right|down|left)\\b" },
+        { "name": "variable.other.hanabi", "match": "\\b[A-Za-z_]\\w*" }
+      ]
+    }
+  }
+}

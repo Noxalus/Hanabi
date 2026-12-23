@@ -1,0 +1,28 @@
+{
+  "name": "hanabi",
+  "displayName": "Hanabi",
+  "description": "Colours Hanabi bullet hell patterns and shows mistakes as you type",
+  "version": "0.1.0",
+  "publisher": "noxalus",
+  "license": "MIT",
+  "icon": "icon.png",
+  "repository": { "type": "git", "url": "https://github.com/Noxalus/Hanabi.git", "directory": "vscode" },
+  "homepage": "https://noxalus.github.io/Hanabi/",
+  "engines": { "vscode": "^1.75.0" },
+  "categories": ["Programming Languages", "Linters"],
+  "keywords": ["hanabi", "danmaku", "bullet hell", "shmup"],
+  "main": "./extension.js",
+  "files": ["extension.js", "hanabi.js", "mistake.js", "grammar.json", "language.json", "icon.png", "LICENSE"],
+  "capabilities": {
+    "untrustedWorkspaces": { "supported": true },
+    "virtualWorkspaces": true
+  },
+  "contributes": {
+    "languages": [
+      { "id": "hanabi", "aliases": ["Hanabi"], "extensions": [".hanabi"], "configuration": "./language.json" }
+    ],
+    "grammars": [
+      { "language": "hanabi", "scopeName": "source.hanabi", "path": "./grammar.json" }
+    ]
+  }
+}
